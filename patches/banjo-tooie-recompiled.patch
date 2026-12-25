@@ -684,22 +684,22 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4c4b6fd34e6bc60534fac5a7dcc3ee7b
 +before_vram = 0x800A7990
 +text = "tooie_kz_leave_room(rdram, ctx);"
 diff --git a/include/tooie_recomp.h b/include/tooie_recomp.h
-index f31249a3398fce0f864f477b7efc1643e52f3648..55737eedc9a475846a931413f3bf8f42406c6ca0 100644
+index f31249a3398fce0f864f477b7efc1643e52f3648..49b9b604fb29f9157a70211aa9f6a28bedbd1487 100644
 --- a/include/tooie_recomp.h
 +++ b/include/tooie_recomp.h
-@@ -8,6 +8,12 @@
- #include <stdint.h>
- 
+@@ -10,6 +10,12 @@
  #include "recomp.h"
+ #include "tooie_camera_options.h"
+ #include "tooie_breegull_controls.h"
 +#include "tooie_kazooie.h"
 +#include "tooie_kazooie_audio.h"
 +#include "tooie_kazooie_dialog.h"
 +#include "tooie_kazooie_forms.h"
 +#include "tooie_kazooie_lair.h"
 +#include "tooie_kazooie_start.h"
- #include "tooie_camera_options.h"
- #include "tooie_breegull_controls.h"
  
+ #ifdef __cplusplus
+ extern "C" {
 diff --git a/src/breegull_trace.cpp b/src/breegull_trace.cpp
 index 524cc074a9a19b2ca17ab3790c34ef7d29770672..8906f369fdf40c1f9130fab4d006fe8112aebcf2 100644
 --- a/src/breegull_trace.cpp

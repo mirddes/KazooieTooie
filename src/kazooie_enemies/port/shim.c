@@ -1316,8 +1316,20 @@ void particleEmitter_emitN(ParticleEmitter *this, int n) {
 bool particleEmitter_isDone(ParticleEmitter *this) {
     return CALL(0x800BA28C, EMITTER(this));
 }
+// Kazooie asks for up to the sixth picture of a sprite with only one (the snores),
+// and puts it right at the particle's first step. Tooie draws it before that, and
+// what it finds past the last picture is no drawing at all.
+static void particle_frames_fit(ParticleEmitter *this) {
+    const s32 pictures = (s32)(kt_word(EMITTER(this) + 0x8) & 0xFF); // 0 for models
+    const u32 range = kt_word(EMITTER(this) + 0x84);
+    const s32 first = (s16)(range >> 16);
+    const s32 last = (s16)(range & 0xFFFF);
+    if (pictures == 0 || (first < pictures && last <= pictures)) return;
+    CALL(0x800BA5B0, EMITTER(this), I(MIN(first, pictures - 1)), I(MIN(last, pictures - 1)));
+}
 void particleEmitter_setSprite(ParticleEmitter *this, enum asset_e id) {
     CALL(0x800BA3FC, EMITTER(this), kt_asset(id));
+    particle_frames_fit(this);
 }
 void particleEmitter_setModel(ParticleEmitter *this, enum asset_e id) {
     CALL(0x800BA670, EMITTER(this), kt_asset(id));
@@ -1362,6 +1374,7 @@ void particleEmitter_setDrawMode(ParticleEmitter *this, s32 mode) {
 }
 void particleEmitter_setStartingFrameRange(ParticleEmitter *this, s32 a, s32 b) {
     CALL(0x800BA5B0, EMITTER(this), I(a), I(b));
+    particle_frames_fit(this);
 }
 void particleEmitter_setPosition(ParticleEmitter *this, f32 at[3]) {
     CALL(0x800BA75C, EMITTER(this), kt_put(0, at));

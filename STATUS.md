@@ -27,14 +27,15 @@ The [README](README.md#starting-in-kazooie-use-save-file-c) explains the three c
 
 **Seen working, in scripted runs on Windows with both ROMs**
 - The question. After one press of Start in the opening, Banjo is in Kazooie's own Spiral Mountain, can walk, and can use a door.
-- Saving and loading a file begun in Kazooie, in an earlier test build.
+- The whole opening, with nothing pressed: seven scenes in a little over five minutes, and then Banjo can move in Spiral Mountain.
+- Saving and loading a file begun in Kazooie. This and the points below were seen in earlier test builds.
 - A new Tooie file in A still starts normally.
 - Bottles talking at one molehill in Mumbo's Mountain.
 - Kazooie's six Spiral Mountain honeycombs move to Tooie's Spiral Mountain if you didn't find them. One of the six was tried, and could be collected.
 
 **Broken**
-- Kazooie's opening crashes if it isn't skipped: in its fifth of seven scenes, Banjo's house, about three and a half minutes in. The cause isn't known.
-- The third scene never says that it is over. It ends a second after its camera stops.
+- In the opening's fifth scene, in Banjo's house, Kazooie is only a beak and one red piece, without a body.
+- The third and fifth scenes never say that they are over. They end a second after their camera stops.
 - A test that put Bottles in the lair's lobby crashed on Linux. That hasn't been seen in play, or explained.
 
 **Unfinished**
@@ -44,7 +45,6 @@ The [README](README.md#starting-in-kazooie-use-save-file-c) explains the three c
 - Kazooie's title sequences aren't started.
 
 **Written, but untried**
-- The opening's last two scenes, and the way from the last one into Spiral Mountain.
 - Bottles' lessons in Spiral Mountain and skipping them, the Quarries, the rock and the bridge sign.
 - Bottles talking at his other nine molehills. All ten were seen in place.
 - The other five moved honeycombs, and changing between the two Spiral Mountains in play.
@@ -96,7 +96,7 @@ that simply lie in the level have code **(code)**. What is missing:
 
 ### A sensible order
 1. The witch switches: they use code that exists, and each gives a Jiggy in the lair.
-2. The opening's crash, then trying out Bottles' lessons.
+2. Trying out Bottles' lessons.
 3. The worlds, in the order the lair opens them. Each can be a separate contribution.
 4. Furnace Fun, the last battle, then the ending.
 
