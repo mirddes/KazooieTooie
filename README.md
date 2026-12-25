@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="KazooieTooie" width="560">
+</p>
+
 # KazooieTooie
 
 **Banjo-Kazooie's world inside Banjo-Tooie, as one native PC game.**
@@ -23,6 +27,7 @@ its recompiled code is made with. The button icons are
 [PromptFont](https://shinmera.com/projects/promptfont) by Yukari "Shinmera" Hafner.
 [LICENSES.md](LICENSES.md) has the full list, down to the smaller libraries and fonts.
 
+<a href="https://discord.gg/bKYYGmt4Be"><img src="docs/badge.png" alt="KazooieTooie on Discord" width="48" align="middle"></a>
 **Questions, or just want to follow along? [Join the Discord](https://discord.gg/bKYYGmt4Be).**
 
 In place of Tooie's Cheato room in Spiral Mountain you walk into Gruntilda's Lair from the
