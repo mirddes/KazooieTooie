@@ -37,6 +37,8 @@ void tooie_kz_camera_shown(uint8_t* rdram, recomp_context* ctx);
 int tooie_kz_leaves_region(uint8_t* rdram, recomp_context* ctx);
 int tooie_kz_far_from_cheato(uint8_t* rdram, recomp_context* ctx);
 void tooie_kz_room(uint8_t* rdram, recomp_context* ctx);
+// Before a room is drawn, with its scale in a2.
+void tooie_kz_room_size(uint8_t* rdram, recomp_context* ctx);
 
 // At the entry of cosectionstor's two functions that keep and bring back the
 // state of a map (its number is in a0). Their table ends with Tooie's last map.

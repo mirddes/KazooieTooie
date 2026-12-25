@@ -26,15 +26,18 @@ A new file in C asks where to start. Files A and B always start in Tooie.
 The [README](README.md#starting-in-kazooie-use-save-file-c) explains the three choices.
 
 **Seen working, in scripted runs on Windows with both ROMs**
+
+All but the last point were seen in earlier test builds than this version.
+
 - The question. After one press of Start in the opening, Banjo is in Kazooie's own Spiral Mountain, can walk, and can use a door.
 - The whole opening, with nothing pressed: seven scenes in a little over five minutes, and then Banjo can move in Spiral Mountain.
-- Saving and loading a file begun in Kazooie. This and the points below were seen in earlier test builds.
+- Saving and loading a file begun in Kazooie.
 - A new Tooie file in A still starts normally.
 - Bottles talking at one molehill in Mumbo's Mountain.
 - Kazooie's six Spiral Mountain honeycombs move to Tooie's Spiral Mountain if you didn't find them. One of the six was tried, and could be collected.
+- In this version, started from a jump straight into them: the opening's three scenes 0x7C, 0x86 and 0x89 run through, and Kazooie is whole in Banjo's house.
 
 **Broken**
-- In the opening's fifth scene, in Banjo's house, Kazooie is only a beak and one red piece, without a body.
 - The third and fifth scenes never say that they are over. They end a second after their camera stops.
 - A test that put Bottles in the lair's lobby crashed on Linux. That hasn't been seen in play, or explained.
 
@@ -43,8 +46,10 @@ The [README](README.md#starting-in-kazooie-use-save-file-c) explains the three c
 - "Kazooie, Tooie open" has no way back from Tooie's Spiral Mountain to Kazooie's.
 - Bottles doesn't comment on the first swim. The opening's colour tint isn't shown.
 - Kazooie's title sequences aren't started.
+- A few of Kazooie's placed objects aren't ported: purple sparkles in the opening, and two extra lives in Spiral Mountain, among others.
 
 **Written, but untried**
+- In this version: file C from the beginning, skipping the opening, and the skies of the cutscene rooms.
 - Bottles' lessons in Spiral Mountain and skipping them, the Quarries, the rock and the bridge sign.
 - Bottles talking at his other nine molehills. All ten were seen in place.
 - The other five moved honeycombs, and changing between the two Spiral Mountains in play.

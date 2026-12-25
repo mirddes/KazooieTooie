@@ -104,7 +104,7 @@ the game's own file select, not a branch in Git: there is nothing extra to downl
   - *Kazooie, Tooie open*: begins with Kazooie's opening moves. Gruntilda's Lair leads out to Tooie's Spiral Mountain, with no way back to Kazooie's Spiral Mountain from there yet.
 
 Kazooie's opening runs for a little over five minutes. Press Start once to skip it and go
-straight to Spiral Mountain. In the scene in Banjo's house, Kazooie is missing her body.
+straight to Spiral Mountain.
 
 The Kazooie start is new and unfinished. Only scripted tests have run it so far, and Bottles'
 lessons in Spiral Mountain are untried. [STATUS.md](STATUS.md) has the details.

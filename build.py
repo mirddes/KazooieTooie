@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
 from common import (COMMIT, EXE, GIT_ENV, HOOK_TOOL, LIBRARY_PATCHES,  # noqa: E402
-                    OWN_FOLDERS, PATCH, ROOT, TREE, UPSTREAM, git, upstream_files, write_if_changed)
+                    OWN_FOLDERS, PATCH, REPLACED_FILES, ROOT, TREE, UPSTREAM, git, upstream_files, write_if_changed)
 
 STAMP = TREE / ".kazooietooie.json"
 
@@ -143,6 +143,13 @@ def add_project(discard):
     STAMP.write_text(json.dumps({"recipe": recipe, "files": files}, indent=1))
 
 
+def replace_files():
+    for name in REPLACED_FILES:
+        if write_if_changed(TREE / name, (ROOT / name).read_bytes()):
+            # Ninja doesn't see that the .rc file uses the icon.
+            (TREE / name).with_suffix(".rc").touch()
+
+
 def compile_all(jobs):
     parallel = ["--parallel"] + ([str(jobs)] if jobs else [])
     build = ["cmake", "--build", "build-cmake", "--target", "BanjoTooieRecompiled"] + parallel
@@ -191,6 +198,7 @@ def main():
     download()
     patch_libraries()
     add_project(options.discard)
+    replace_files()
     if options.prepare:
         print("Ready to compile in %s" % TREE)
         return

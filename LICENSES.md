@@ -8,7 +8,7 @@
 | `src/kazooie_enemies/decomp/` | copied from the [Banjo-Kazooie decompilation](https://github.com/n64decomp/banjo-kazooie), with small changes | CC0-1.0 ([text](licenses/CC0-1.0.txt)) |
 | `patches/banjo-tooie-recompiled.patch` | changes to [Banjo-Tooie: Recompiled](https://github.com/Vidanox/BanjoTooieRecompiled); its unchanged lines are from there | GPL-3.0 |
 | `patches/lib/rt64.patch` | changes to [RT64](https://github.com/rt64/rt64); its unchanged lines are from there | MIT, as RT64 |
-| `docs/logo.png`, `docs/badge.png` | this project's fan logos, lettered in the style of Rare's original logos | see below |
+| `docs/logo.png`, `docs/badge.png`, `assets/icon.ico` | this project's fan logos, lettered in the style of Rare's original logos | see below |
 
 The logos only imitate that style for a fan project. The GPL doesn't cover any rights that
 Rare or Microsoft have in the original logos and names. This project isn't affiliated with

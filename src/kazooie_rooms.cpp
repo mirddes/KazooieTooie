@@ -1,3 +1,4 @@
+#include <bit>
 #include <cstdio>
 #include <initializer_list>
 #include <map>
@@ -59,6 +60,21 @@ constexpr Sky kSkies[] = {
     {0x31, {{0x7C5, 1.0F, 0.0F}}},
     {0x75, {{0x7CB, 1.0F, 0.5F}, {0x7CA, 1.0F, 6.0F}}},
     {0x8C, {{0x7C4, 1.0F, 0.0F}}},
+    // Cutscenes.
+    {0x1F, {{0x7C9, 1.0F, 0.0F}}},
+    {0x20, {{0x7CD, 1.0F, 0.0F}}},
+    {0x7D, {{0x7C4, 1.0F, 0.0F}}},
+    {0x85, {{0x7C4, 1.0F, 0.0F}}},
+    {0x86, {{0x7C4, 1.0F, 0.0F}}},
+    {0x87, {{0x7CC, 1.0F, 0.0F}}},
+    {0x88, {{0x7C4, 1.0F, 0.0F}}},
+    {0x89, {{0x7C4, 1.0F, 0.0F}}},
+    {0x94, {{0x7C4, 1.0F, 0.0F}}},
+    {0x95, {{0x7CD, 1.0F, 0.0F}}},
+    {0x96, {{0x7CD, 1.0F, 0.0F}}},
+    {0x97, {{0x7CD, 1.0F, 0.0F}}},
+    {0x98, {{0x7C4, 1.0F, 0.0F}}},
+    {0x99, {{0x7C4, 1.0F, 0.0F}}},
 };
 
 constexpr uint32_t kSkyRecordSize = 0x24; // one of Tooie's
@@ -126,15 +142,36 @@ void choose_room_parts(uint8_t* rdram, recomp_context* ctx) {
         return choose(rdram, ctx, {{1, 0}, {2, 1}});
     case 0x1D: // the mansion's cellar
         return choose(rdram, ctx, {{1, 1}});
-    case 0x8C: // Banjo's house
+    case 0x7C: case 0x89: case 0x8A: case 0x91: // Banjo's house in the cutscenes
+    case 0x8C: // and to walk in
         return choose(rdram, ctx, {{5, 1}});
-    case 0x93: // Dingpot's room
+    case 0x7B: case 0x81: // Dingpot's room in the opening
+        return choose(rdram, ctx, {{4, 0}, {5, 0}, {6, 0}});
+    case 0x82: case 0x83: case 0x84: // and with the machine
+        return choose(rdram, ctx, {{4, 1}, {5, 1}, {6, 1}});
+    case 0x93:
         return choose(rdram, ctx, {{4, 1}, {5, 1}, {6, 0}});
     default: return;
     }
 }
 
+// The cutscenes in Banjo's house and in Dingpot's room are made for larger rooms:
+// Kazooie draws the same models at 5/3 of their size there. Tooie draws every room
+// at its own size. At that size the wall in front of Kazooie's rack hides her.
+void size_room(uint8_t* rdram, recomp_context* ctx) {
+    switch (current_kazooie_map(rdram)) {
+    case 0x7B: case 0x7C: case 0x81: case 0x89: case 0x8A: case 0x91:
+        ctx->r6 = static_cast<int32_t>(std::bit_cast<uint32_t>(5.0F / 3.0F));
+        return;
+    default: return;
+    }
+}
+
 } // namespace tooie::kazooie
+
+extern "C" void tooie_kz_room_size(uint8_t* rdram, recomp_context* ctx) {
+    tooie::kazooie::size_room(rdram, ctx);
+}
 
 extern "C" void tooie_kz_room(uint8_t* rdram, recomp_context* ctx) {
     tooie::kazooie::choose_room_parts(rdram, ctx);

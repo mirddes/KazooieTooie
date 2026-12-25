@@ -40,6 +40,7 @@ Without a Kazooie ROM, all of it does nothing and you have plain Banjo-Tooie: Re
 | `include/` | the functions that hooks may call |
 | `patches/banjo-tooie-recompiled.patch` | our changes to Banjo-Tooie: Recompiled's own files: the hooks and a few calls |
 | `patches/lib/` | our changes to its libraries, on top of the patches it has for them |
+| `assets/icon.ico` | the program's icon, in place of theirs |
 | `docs/` | [porting a world](docs/porting-a-world.md), [Tooie's level layout format](docs/tooie-layout-format.md) |
 
 ## Making a change
@@ -83,7 +84,7 @@ All are off unless you set them in the environment before `python play.py`.
 | `KT_OFF=music,enemies` | leaves out parts, to find which one is at fault: `models`, `collectables`, `music`, `dialogue`, `mumbo`, `mountain`, `cameras`, `enemies` |
 | `KT_ENEMIES_OFF=snowman,crab` | leaves out enemies, by file name |
 | `KT_LISTDOORS=1` | logs every door between maps |
-| `KT_SCENE_LOG=1` | logs the opening's scene, time and camera |
+| `KT_SCENE_LOG=1` | logs the opening's scene, time and camera, and placed objects that aren't ported |
 | `KT_LIST_BOTTLES=1` | logs where Bottles and the moved honeycombs are |
 | `BT_WARP=AD:1@17` | goes to a map (hex) and entrance after so many seconds |
 

@@ -694,6 +694,14 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         if (map == kSpiralMountainMap) remember_mountain(records);
         enemy_records(map, records, std::move(places));
         if (!piece_on("cameras")) cameras.clear();
+        if (std::getenv("KT_SCENE_LOG") != nullptr) { // for tests
+            for (const Record& record : records) {
+                if (record.category != 6) continue; // an object
+                if (layout_actor_id(record.id) != 0) continue;
+                std::fprintf(stderr, "[kazooie] map 0x%02X: object 0x%X not ported\n",
+                             map, record.id);
+            }
+        }
         std::vector<Record> converted = convert_records(records, tooie_map, cameras);
         // convert_records has the placed objects already. This adds the notes.
         if (piece_on("collectables")) {

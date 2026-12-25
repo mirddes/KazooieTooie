@@ -16,7 +16,9 @@ from common import ROOT
 SKIP = {".git", "build-tree", "play", "__pycache__"}
 TEXT = {".c", ".cpp", ".h", ".hpp", ".py", ".md", ".txt", ".patch", ".toml", ".yml", ""}
 LARGEST = 400_000
-PICTURES = {"docs/logo.png", "docs/badge.png"}  # the project's own logos, and no others
+# The project's own logos, and no others, with how such a file begins.
+PICTURES = {"docs/logo.png": b"\x89PNG\r\n\x1a\n", "docs/badge.png": b"\x89PNG\r\n\x1a\n",
+            "assets/icon.ico": b"\0\0\1\0"}
 
 FORBIDDEN = [
     (re.compile(rb"[A-Za-z]:\\+Users\\|/home/[a-z]|/Users/[A-Za-z]"), "a personal folder"),
@@ -40,7 +42,7 @@ def main():
         checked += 1
         data = path.read_bytes()
         found = []
-        picture = name.as_posix() in PICTURES and data.startswith(b"\x89PNG\r\n\x1a\n")
+        picture = name.as_posix() in PICTURES and data.startswith(PICTURES[name.as_posix()])
         if not picture and path.suffix not in TEXT and path.name not in (".gitignore", ".gitattributes"):
             found.append("not a kind of file that belongs here")
         if not picture and b"\0" in data:

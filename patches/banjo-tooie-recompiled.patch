@@ -97,7 +97,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
      recompui
      recompinput
 diff --git a/banjotooie.us.toml b/banjotooie.us.toml
-index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4c4b6fd34e6bc60534fac5a7dcc3ee7b62eff8dc 100644
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..3edfaafa43e68eb0c44355cbae6736c12d3f82ce 100644
 --- a/banjotooie.us.toml
 +++ b/banjotooie.us.toml
 @@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
@@ -109,7 +109,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4c4b6fd34e6bc60534fac5a7dcc3ee7b
  
  # func_80098BA8 is the verified player draw wrapper, so its entry and exit
  # bracket exactly the draws belonging to one player. The identity comes from
-@@ -732,3 +732,573 @@ func = "sumole_entrypoint_16"
+@@ -732,3 +732,579 @@ func = "sumole_entrypoint_16"
  before_vram = 0x80801AA0
  text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
  
@@ -512,6 +512,12 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4c4b6fd34e6bc60534fac5a7dcc3ee7b
 +func = "func_800BF774"
 +before_vram = 0x800BF7C8
 +text = "tooie_kz_room(rdram, ctx);"
++
++# and how large it is (its scale is in a2)
++[[patches.hook]]
++func = "func_800BE7F8"
++before_vram = 0x800BE90C
++text = "tooie_kz_room_size(rdram, ctx);"
 +
 +# The scene of a world's door opening, and the lair's water (src/kazooie_objects/door_scene.cpp)
 +[[patches.hook]]

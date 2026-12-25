@@ -19,7 +19,7 @@ import tarfile
 import tempfile
 
 from common import (COMMIT, GIT_ENV, HOOK_TOOL, LIBRARY_PATCHES, OWN_FOLDERS, PATCH,
-                    PATCHED_FILES, ROOT, TREE, git, lf, upstream_files, write_if_changed)
+                    PATCHED_FILES, REPLACED_FILES, ROOT, TREE, git, lf, upstream_files, write_if_changed)
 
 ENDINGS = {".c", ".cpp", ".h", ".hpp", ".inl", ".txt"}
 
@@ -99,6 +99,10 @@ def refresh(source):
     if write_if_changed(PATCH, patch):
         count += 1
         print("  " + PATCH.relative_to(ROOT).as_posix())
+    for name in REPLACED_FILES:
+        if (source / name).is_file() and write_if_changed(ROOT / name, (source / name).read_bytes()):
+            count += 1
+            print("  " + name)
     print("%d files updated." % count)
 
 
