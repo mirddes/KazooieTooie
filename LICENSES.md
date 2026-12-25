@@ -21,12 +21,36 @@ decompilation shares this limit.
 | [N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime) | GPL-3.0 |
 | [N64Recomp](https://github.com/N64Recomp/N64Recomp) | MIT |
 | [RT64](https://github.com/rt64/rt64) | MIT |
-| [RecompFrontend](https://github.com/N64Recomp/RecompFrontend) | no licence file |
+| [RecompFrontend](https://github.com/N64Recomp/RecompFrontend) | no licence file in the version used here; GPL-3.0 was added in October 2026 |
 | [SDL2](https://github.com/libsdl-org/SDL) (on Windows) | zlib |
+
+### What Banjo-Tooie: Recompiled took from others
+
+| Project | What | Licence |
+|---|---|---|
+| [BanjoRecomp](https://github.com/BanjoRecomp/BanjoRecomp) | the structure it follows, code in its `main.cpp`, and its menu assets | GPL-3.0 |
+| [Banjo-Tooie decompilation](https://github.com/Mr-Wiseguy/banjo-tooie) | the symbol and relocation tables in its `decomp/` | no licence file |
+| [PromptFont](https://shinmera.com/projects/promptfont) by Yukari "Shinmera" Hafner, with parts by Severin Meyer | button icons | SIL Open Font License 1.1 |
+| [Lato](https://www.latofonts.com/) by Łukasz Dziedzic | font | SIL Open Font License 1.1 |
+| [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google | font | SIL Open Font License 1.1 |
+| Suplexmentary Comic NC by NipCen (Jayvee D. Enaguas) | menu font | "All rights reserved" |
+
+### Libraries that come with those projects
+
+Not all of them end up in the finished program. Some are only used on one system or while building.
+
+| Comes with | Library and licence |
+|---|---|
+| N64Recomp | [ELFIO](https://github.com/serge1/ELFIO) (MIT), [{fmt}](https://github.com/fmtlib/fmt) (MIT), [rabbitizer](https://github.com/Decompollaborate/rabbitizer) (MIT), [sljit](https://github.com/zherczeg/sljit) (BSD-2-Clause), [toml++](https://github.com/marzer/tomlplusplus) (MIT) |
+| N64ModernRuntime | [concurrentqueue](https://github.com/cameron314/concurrentqueue) (BSD-2-Clause or Boost), [JSON for Modern C++](https://github.com/nlohmann/json) (MIT), [miniz](https://github.com/richgel999/miniz) (MIT), [o1heap](https://github.com/N64Recomp/o1heap) (MIT), [sse2neon](https://github.com/DLTcollab/sse2neon) (MIT), [xxHash](https://github.com/Cyan4973/xxHash) (BSD-2-Clause) |
+| RecompFrontend | [FreeType](https://github.com/ubawurinna/freetype-windows-binaries) (FreeType License or GPL-2.0), [GamepadMotionHelpers](https://github.com/JibbSmart/GamepadMotionHelpers) (MIT), [LunaSVG](https://github.com/sammycage/lunasvg) (MIT), [RmlUi](https://github.com/mikke89/RmlUi) (MIT), [SlotMap](https://github.com/SergeyMakeev/SlotMap) (MIT) |
+| RT64 | [ddspp](https://github.com/redorav/ddspp) (MIT), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [hlsl++](https://github.com/redorav/hlslpp) (MIT), [Im3d](https://github.com/john-chapman/im3d) (MIT), [ImPlot](https://github.com/epezent/implot) (MIT), JSON for Modern C++ (MIT), miniz (MIT), [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended) (zlib), plainargs (public domain), [plume](https://github.com/renderbag/plume) (MIT), [re-spirv](https://github.com/rt64/re-spirv) (MIT), [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) (Apache-2.0), [stb](https://github.com/nothings/stb) (MIT or public domain), xxHash (BSD-2-Clause), [Zstandard](https://github.com/facebook/zstd) (BSD-3-Clause or GPL-2.0) |
+| RT64, with terms of their own | [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (as [binaries](https://github.com/rt64/dxc-bin)), [Intel XeSS](https://github.com/intel/xess), utf8conv by Giovanni Dicanio, and plugin headers from [Mupen64Plus](https://github.com/mupen64plus/mupen64plus-core) (GPL-2.0) and Project64 |
+| plume and re-spirv | [D3D12 Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator) (MIT), [SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT), [volk](https://github.com/zeux/volk) (MIT), [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (MIT), [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) (Apache-2.0 or MIT) |
 
 Before you share a **finished program** rather than this source, know that:
 - it contains `RecompiledFuncs/`, which Banjo-Tooie: Recompiled generated from the game and publishes itself;
-- RecompFrontend has no licence, so nothing says that you may pass it on;
+- the version of RecompFrontend used here has no licence, so nothing says that you may pass it on. Later versions are GPL-3.0;
 - the menu font `Suplexmentary Comic NC.ttf` is marked "All rights reserved".
 
 Publishing only the source, as here, avoids all three.

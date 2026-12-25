@@ -15,7 +15,13 @@ Under them are [N64Recomp](https://github.com/N64Recomp/N64Recomp),
 [N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime),
 [RT64](https://github.com/rt64/rt64) and
 [RecompFrontend](https://github.com/N64Recomp/RecompFrontend).
-[LICENSES.md](LICENSES.md) has the full list.
+Banjo-Tooie: Recompiled also builds on
+[BanjoRecomp](https://github.com/BanjoRecomp/BanjoRecomp), the Banjo-Kazooie port whose
+structure it follows and whose menu assets it borrows, and on the
+[Banjo-Tooie decompilation](https://github.com/Mr-Wiseguy/banjo-tooie), whose symbol tables
+its recompiled code is made with. The button icons are
+[PromptFont](https://shinmera.com/projects/promptfont) by Yukari "Shinmera" Hafner.
+[LICENSES.md](LICENSES.md) has the full list, down to the smaller libraries and fonts.
 
 **Questions, or just want to follow along? [Join the Discord](https://discord.gg/bKYYGmt4Be).**
 
