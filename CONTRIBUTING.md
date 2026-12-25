@@ -3,6 +3,9 @@
 You don't need to know N64 programming to help. Playing and reporting what differs from the
 original is as useful as code. [STATUS.md](STATUS.md) lists what is unfinished.
 
+## Asking questions
+Ask on the project's [Discord](https://discord.gg/bKYYGmt4Be).
+
 ## Reporting a problem
 Say where you were (world, room, what you had just done), what happened, and what Kazooie does
 there. Add a picture and `play/last_run.log` if you can. Never attach a ROM or anything taken from one.

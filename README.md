@@ -17,6 +17,8 @@ Under them are [N64Recomp](https://github.com/N64Recomp/N64Recomp),
 [RecompFrontend](https://github.com/N64Recomp/RecompFrontend).
 [LICENSES.md](LICENSES.md) has the full list.
 
+**Questions, or just want to follow along? [Join the Discord](https://discord.gg/bKYYGmt4Be).**
+
 In place of Tooie's Cheato room in Spiral Mountain you walk into Gruntilda's Lair from the
 first game, and from there into its worlds. **It is unfinished.** [STATUS.md](STATUS.md)
 says what works and what doesn't yet.
