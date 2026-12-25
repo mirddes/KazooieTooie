@@ -92,22 +92,27 @@ Banjo-Tooie: Recompiled on your PC keeps its own saves.
 
 To reach Kazooie's side, take the entrance in Spiral Mountain that leads to Cheato's room.
 
-### Starting in Kazooie: use save file C
+### Choosing where to start
 
-Save file C is the testing "branch" for the Kazooie start. That means the third save file on
-the game's own file select, not a branch in Git: there is nothing extra to download.
+Any new file, in A, B or C, asks where you want to start. The four choices, by their names in the game:
 
-- **Files A and B** always start in Tooie, as normal.
-- **A new file in C** asks where to start:
-  - *Kazooie, then Tooie*: begins with no moves, and Bottles teaches them. Tooie stays shut until Gruntilda is beaten, **and she can't be fought yet**.
-  - *Tooie*: the normal start.
-  - *Kazooie, Tooie open*: begins with Kazooie's opening moves. Gruntilda's Lair leads out to Tooie's Spiral Mountain, with no way back to Kazooie's Spiral Mountain from there yet.
+| Choice | What it does |
+|---|---|
+| **Kazooie Tooie locked progression** | Starts in Kazooie with no moves. Bottles teaches them. Tooie stays shut until Gruntilda is beaten, **and she can't be fought yet**. |
+| **Tooie Kazooie backtracking** | The normal Tooie start. Kazooie's side is open through Spiral Mountain. |
+| **Kazooie Tooie Kazooie Moves** | Starts in Kazooie with no moves. Going into Gruntilda's Lair for the first time plays Tooie's opening and opens Tooie. You keep the moves you have learned. |
+| **Kazooie Tooie Tooie Moves** | The same, but you also get all of Kazooie's moves when Tooie opens. |
 
-Kazooie's opening runs for a little over five minutes. Press Start once to skip it and go
-straight to Spiral Mountain.
+Kazooie's opening runs for a little over five minutes. Press Start once to skip it. Once Tooie
+has opened, Spiral Mountain is Tooie's for good.
 
-The Kazooie start is new and unfinished. Only scripted tests have run it so far, and Bottles'
-lessons in Spiral Mountain are untried. [STATUS.md](STATUS.md) has the details.
+### Known faults
+
+**Most of the newest parts have only been compiled and started, not played.** Expect trouble, above all here:
+- Treasure Trove Cove: Leaky, the bucket by the sandcastle, may ignore your eggs, so the castle may not drain. Banjo can get stuck inside the flooded castle.
+- Captain Blubber's gold, the red X treasure hunt and the Gruntilda buttons in the worlds are untested.
+
+[STATUS.md](STATUS.md) has the details.
 
 ## If something goes wrong
 

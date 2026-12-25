@@ -87,6 +87,7 @@ uint32_t start_lair(const std::function<uint16_t(uint16_t)>& asset_for) {
     added += register_lair_switches(asset_for);
     added += register_lair_movers(asset_for);
     added += register_lair_breakables(asset_for);
+    added += register_lair_witch_doors(asset_for);
     std::fprintf(stderr, "[kazooie] lair doors and puzzles on: %u objects\n",
                  added);
     return added;

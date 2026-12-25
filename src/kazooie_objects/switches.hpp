@@ -7,6 +7,11 @@
 
 namespace tooie::kazooie {
 
+// Where a beak buster presses one of Kazooie's switches: this near its middle, and
+// this far above the floor it stands on.
+constexpr float kSwitchReach = 160.0F;
+constexpr float kSwitchTop = 15.0F;
+
 // The switch with the witch's face in each world, which makes a Jiggy appear in
 // the lair. `progress_flag` is Kazooie's file progress flag for having pressed
 // it: the lair looks at that flag.

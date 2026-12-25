@@ -77,6 +77,10 @@ void show_only_part(Game& game, uint32_t part, uint32_t count);
 // none.
 gpr mesh_effect(Game& game, uint8_t* rdram, gpr actor, uint32_t mesh);
 gpr map_mesh_effect(Game& game, uint8_t* rdram, uint32_t mesh);
+// The same for water with waves, which has a height of its own: an s16 at
+// kWaterHeight, up from where the model has it.
+gpr map_water(Game& game, uint8_t* rdram, uint32_t mesh);
+constexpr uint32_t kWaterHeight = 0x34;
 void fade_mesh(Game& game, gpr effect, uint32_t from, uint32_t to,
                float seconds);
 

@@ -20,7 +20,10 @@ namespace {
 enum State : uint32_t { kUp = 1, kGoingDown = 2, kDown = 3 };
 
 constexpr uint32_t kBuster = actor::kOwnA;
+constexpr uint32_t kPlayerHeight = actor::kOwnB;
+constexpr uint32_t kPlayerFalls = actor::kOwnC;
 constexpr uint16_t kSwitchMarker = 0x343;
+constexpr uint16_t kGobisSwitch = 0x256;
 
 std::map<uint32_t, uint32_t> g_flags; // by Kazooie's object number
 
@@ -29,17 +32,18 @@ struct SwitchJiggy {
     uint8_t map;
     uint8_t number;
     uint16_t place; // the object that stands there
+    uint16_t scene_place; // and where it is during the switch's scene
     std::array<uint8_t, 2> flags; // of file progress, both needed
 };
 constexpr std::array kJiggies = {
-    SwitchJiggy{0x69, 0x34, 0x205, {0x18, 0x18}}, // Mumbo's Mountain
-    SwitchJiggy{0x6F, 0x39, 0x207, {0x19, 0x19}},
-    SwitchJiggy{0x6D, 0x36, 0x209, {0x1A, 0x1A}},
-    SwitchJiggy{0x76, 0x3B, 0x20C, {0x1C, 0x1C}},
-    SwitchJiggy{0x79, 0x3C, 0x238, {0x46, 0x46}},
-    SwitchJiggy{0x6A, 0x35, 0x190, {0x9C, 0x9D}},
+    SwitchJiggy{0x69, 0x34, 0x205, 0x205, {0x18, 0x18}}, // Mumbo's Mountain
+    SwitchJiggy{0x6F, 0x39, 0x207, 0x207, {0x19, 0x19}},
+    SwitchJiggy{0x6D, 0x36, 0x209, 0x20A, {0x1A, 0x1A}},
+    SwitchJiggy{0x76, 0x3B, 0x20C, 0x20C, {0x1C, 0x1C}},
+    SwitchJiggy{0x79, 0x3C, 0x238, 0x238, {0x46, 0x46}},
+    SwitchJiggy{0x6A, 0x35, 0x190, 0x190, {0x9C, 0x9D}},
 };
-std::map<uint32_t, Vec> g_places; // by Jiggy number
+std::map<uint32_t, Vec> g_places; // by the object that stands there
 
 constexpr uint32_t kFirstActor = 0x801067C4;
 constexpr uint32_t kNextActor = 0x8010682C;
@@ -51,11 +55,20 @@ uint32_t flag_of(const Thing& thing) {
     return found == g_flags.end() ? 0 : kProgressFlags + found->second;
 }
 
+void press(Thing& thing) {
+    thing.sound(0x90);
+    thing.set_state(kGoingDown);
+}
+
 void update(uint8_t* rdram, recomp_context* ctx) {
     Thing thing(rdram, ctx);
     thing.watch_for_buster(kBuster);
+    const bool struck = thing.buster_strikes(kPlayerHeight, kPlayerFalls, kSwitchReach,
+                                             kSwitchTop);
     if (thing.state() == kUp && save().flag(flag_of(thing))) {
         thing.set_state(kDown); // pressed on an earlier visit
+    } else if (thing.state() == kUp && struck) {
+        press(thing);
     } else if (thing.state() == kGoingDown && thing.animation_done()) {
         thing.set_state(kDown);
         save().set_flag(flag_of(thing), true);
@@ -68,8 +81,7 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
     if (stood_on) {
         Thing thing(rdram, ctx);
         if (thing.state() == kUp && thing.buster_landed(kBuster)) {
-            thing.sound(0x90);
-            thing.set_state(kGoingDown);
+            press(thing); // if the strike itself was missed
         }
     }
     ctx->r2 = stood_on;
@@ -79,11 +91,11 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
 
 void read_switch_jiggy(uint32_t kazooie_map, const Record& record) {
     for (const SwitchJiggy& jiggy : kJiggies) {
-        if (jiggy.map != kazooie_map || jiggy.place != record.id ||
-            record.category != 6) {
+        if (jiggy.map != kazooie_map || record.category != 6 ||
+            (jiggy.place != record.id && jiggy.scene_place != record.id)) {
             continue;
         }
-        g_places[jiggy.number] = {static_cast<float>(record.position[0]),
+        g_places[record.id] = {static_cast<float>(record.position[0]),
                                   static_cast<float>(record.position[1]),
                                   static_cast<float>(record.position[2])};
     }
@@ -99,7 +111,8 @@ void update_switch_jiggies(uint8_t* rdram, recomp_context* ctx) {
             !save().flag(kProgressFlags + jiggy.flags[1])) {
             continue;
         }
-        const auto place = g_places.find(jiggy.number);
+        auto place = g_places.find(switch_scene_shows() ? jiggy.scene_place : jiggy.place);
+        if (place == g_places.end()) place = g_places.find(jiggy.place);
         if (place == g_places.end()) continue;
         StackRoom room(ctx);
         Game game(rdram, ctx);
@@ -132,6 +145,7 @@ void register_witch_switch(uint16_t kazooie_id, uint16_t progress_flag) {
     def.update = update;
     def.draw = 0x80101870U;
     def.flags_24 = kSolid | kBendsAtPoints;
+    if (kazooie_id == kGobisSwitch) def.flags_24 |= kReachesFar; // as in Kazooie
     def.function_2c = kDefaultMessages;
     def.flags_3c = kUsualFlags | kNoContact;
     def.on_message = on_message;

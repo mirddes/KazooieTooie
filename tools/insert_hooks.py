@@ -50,7 +50,8 @@ def main() -> int:
     for hook in hooks:
         name, text = hook["func"], hook["text"].strip()
         if not text.startswith(("tooie_kz_", "if (tooie_kz_",
-                                "tooie_kazooie_", "if (tooie_kazooie_")):
+                                "tooie_kazooie_", "if (tooie_kazooie_",
+                                "if (ctx->r5 == 0x91 && tooie_kz_")):
             continue  # Only Kazooie's hooks: the others are already in place.
         path = where.get(name)
         if path is None:
@@ -74,7 +75,7 @@ def main() -> int:
         before = lines[at - 1]
         if before == wanted:
             continue
-        old = re.match(r"    (if \()?tooie_\w+\(", before)
+        old = re.match(r"    (if \((ctx->r5 == 0x91 && )?)?tooie_\w+\(", before)
         if old:
             lines[at - 1] = wanted
         else:

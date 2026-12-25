@@ -35,7 +35,7 @@ Without a Kazooie ROM, all of it does nothing and you have plain Banjo-Tooie: Re
 | `src/kazooie_audio`, `kazooie_synth`, `kazooie_voices` | music and sounds, played from the ROM |
 | `src/kazooie_dialog`, `kazooie_text` | talking; the words come from the ROM |
 | `src/kazooie_save`, `kazooie_progress`, `kazooie_pause` | what is saved and counted |
-| `src/kazooie_start`, `kazooie_scenes` | the ways to begin a new file, and Kazooie's opening. `kAsks` says which save files ask |
+| `src/kazooie_start`, `kazooie_scenes` | the ways to begin a new file, and Kazooie's opening |
 | `src/kazooie_enemies/decomp/cutscenes/` | Kazooie's own code for the opening's scenes |
 | `include/` | the functions that hooks may call |
 | `patches/banjo-tooie-recompiled.patch` | our changes to Banjo-Tooie: Recompiled's own files: the hooks and a few calls |

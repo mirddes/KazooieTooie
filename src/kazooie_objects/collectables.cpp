@@ -9,6 +9,7 @@
 #include "../kazooie_notes.hpp"
 #include "collectable_places.hpp"
 #include "counter_pictures.hpp"
+#include "egg_kinds.hpp"
 #include "object_ids.hpp"
 
 namespace tooie::kazooie {
@@ -58,9 +59,11 @@ std::vector<Asset> start_collectables(std::span<const uint8_t> rom) {
     std::vector<Asset> assets;
     register_notes(add_sprite(rom, kKazooieNoteSprite, kNoteSprite, assets));
     register_token(add_sprite(rom, kKazooieTokenSprite, kTokenSprite, assets));
+    add_egg_pictures(rom, assets);
     start_counter_pictures(rom);
     register_jiggy();
     register_honeycomb();
+    register_extra_life();
     register_jinjos();
     register_loose_items();
     alias_actor(kTurboTrainersId, kTooieTurboTrainers);

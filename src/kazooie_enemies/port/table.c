@@ -703,4 +703,5 @@ static const KzRow s_teacher_rows[] = {
 const KzTable kz_tables[] = {{s_rows, ARRLEN(s_rows)},
                              {s_cutscene_rows, ARRLEN(s_cutscene_rows)},
                              {s_teacher_rows, ARRLEN(s_teacher_rows)},
+                             {kz_sawblade_rows, KZ_SAWBLADES},
                              {NULL, 0}};

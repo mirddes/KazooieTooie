@@ -39,14 +39,28 @@ int tooie_kz_far_from_cheato(uint8_t* rdram, recomp_context* ctx);
 void tooie_kz_room(uint8_t* rdram, recomp_context* ctx);
 // Before a room is drawn, with its scale in a2.
 void tooie_kz_room_size(uint8_t* rdram, recomp_context* ctx);
+// In func_800A1968, where how dark the player can get (in t2) is looked at.
+void tooie_kz_shade_player(uint8_t* rdram, recomp_context* ctx);
 
 // At the entry of cosectionstor's two functions that keep and bring back the
 // state of a map (its number is in a0). Their table ends with Tooie's last map.
 void tooie_kz_kept_map(uint8_t* rdram, recomp_context* ctx);
 int tooie_kz_sky(uint8_t* rdram, recomp_context* ctx);
 
+// src/kazooie_first_times.cpp. Tooie's first-time tips, at the entry of sudialog's
+// first function: nonzero means that there is none, and the result is set.
+int tooie_kz_no_tip(uint8_t* rdram, recomp_context* ctx);
+// Where Tooie gives a honeycomb (in s0) to the player who touched it.
+void tooie_kz_honey(uint8_t* rdram, recomp_context* ctx);
+// At a pad when the player uses it. Nonzero means that they haven't learned the
+// move, so nothing happens, and the result is set.
+int tooie_kz_pad_untaught(uint8_t* rdram, recomp_context* ctx, int move);
+
 // Where Tooie has chosen which honeycomb comes out (in r2).
 void tooie_kz_honeycomb(uint8_t* rdram, recomp_context* ctx);
+
+// Where an egg or an explosion (a0) has met something (a1).
+void tooie_kz_egg_hit(uint8_t* rdram, recomp_context* ctx);
 
 // At the entry of the two functions that look up the asset of a piece of
 // scenery (in a0), a model or a sprite. Nonzero means it is one of Kazooie's and

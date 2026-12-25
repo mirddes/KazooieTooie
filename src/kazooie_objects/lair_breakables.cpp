@@ -87,6 +87,10 @@ constexpr float kFadeFrames = 12.0F;
 constexpr uint32_t kFaded = actor::kOwnA; // f32 frames
 constexpr uint32_t kEggs = actor::kOwnB;
 constexpr uint32_t kBusterWord = actor::kOwnC;
+constexpr uint32_t kPlayerHeight = actor::kOwnD;
+constexpr uint32_t kPlayerFalls = actor::kTimer;
+constexpr float kReach = 180.0F;
+constexpr float kTop = 0.0F; // the ship's hatch is level with the deck
 enum Step : int32_t { kNew = 0, kWhole, kHit, kFading };
 
 const Breakable& kind_of(const Thing& thing) {
@@ -124,6 +128,11 @@ bool in_view(uint8_t* rdram, recomp_context* ctx, gpr actor) {
 void update(uint8_t* rdram, recomp_context* ctx) {
     Thing thing(rdram, ctx);
     thing.watch_for_buster(kBusterWord);
+    if ((kind_of(thing).attacks & kBuster) != 0 &&
+        thing.buster_strikes(kPlayerHeight, kPlayerFalls, kReach, kTop) &&
+        thing.word(actor::kStep) == kWhole) {
+        thing.set_word(actor::kStep, kHit);
+    }
     switch (thing.word(actor::kStep)) {
         case kNew:
             // Kazooie takes the lighthouse's door away for whoever comes down inside.

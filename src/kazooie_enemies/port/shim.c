@@ -670,6 +670,7 @@ void kz_step(void) {
     }
     kz_snacker_update();
     kz_hazards_step();
+    kz_sand_steam_step();
     kz_cutscene_step();
     kz_teacher_step();
     if (!kz_try(run_queue, NULL)) timedFuncQueue_init();
@@ -725,6 +726,9 @@ static void show(s32 slot) {
                                                 : KT_TOUCH_PLAIN;
     if (marker->collidable && object.touches == KT_TOUCH_NONE) {
         object.touches = KT_TOUCH_PLAIN;
+    }
+    if (object.touches == KT_TOUCH_HURTS && kz_always_hurts(marker)) {
+        object.touches = KT_TOUCH_ALWAYS_HURTS;
     }
     if (s_slots[slot].still) {
         ActorInfo *info = actor->actor_info;
@@ -782,6 +786,22 @@ bool func_802C9C14(Actor *actor);
 static ActorMarker *s_other;
 static void touch_one(void *it) { func_8033D410(s_other, ((Actor *)it)->marker); }
 
+int kz_takes_eggs(uint32_t marker) {
+    enum { EGG_FIRING = 7 }; // its place in the table's rows
+    s32 i, row;
+    if (!s_started || marker == 0) return FALSE;
+    for (i = 0; i < KZ_ACTORS; i++) {
+        if (s_slots[i].used && s_slots[i].ours && !s_slots[i].dropped &&
+            s_slots[i].tooie == marker) {
+            Actor *actor = &suBaddieActorArray->data[i];
+            if (actor->despawn_flag || !actor->marker->collidable) return FALSE;
+            row = D_80383F10[actor->marker->id];
+            return row >= 0 && collision_table[row].collisionTypes[EGG_FIRING] != 0;
+        }
+    }
+    return FALSE;
+}
+
 void kz_contact(int number, int kind, int hitbox) {
     Actor *actor;
     ActorMarker *other;
@@ -793,7 +813,8 @@ void kz_contact(int number, int kind, int hitbox) {
     if (actor->is_bundle && func_802C9C14(actor)) return;
     see_player();
     s_hitbox = hitbox > 0 ? hitbox : 0;
-    if (kind == KZ_TOUCHED && hitbox != 0 && marker_hurts(actor->marker->id)) {
+    if (kind == KZ_TOUCHED && hitbox != 0 && marker_hurts(actor->marker->id) &&
+        !kz_always_hurts(actor->marker)) {
         return; // Tooie says separately that the attack hit
     }
     other = hitbox < 0 ? EGG_MARKER : PLAYER_MARKER;

@@ -1,6 +1,7 @@
 #ifndef __TOOIE_KAZOOIE_MODELS_HPP__
 #define __TOOIE_KAZOOIE_MODELS_HPP__
 
+#include <array>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -14,6 +15,15 @@ namespace tooie::kazooie {
 // or 0 if there is no such asset. The numbers never change and don't need the
 // ROM, so this can be used at any time, including to fill in a static table.
 uint16_t tooie_asset(uint16_t kazooie_asset);
+
+// The box around a Kazooie model's vertices, in its own coordinates, once
+// convert_objects has read it. `known` is false before that, and for other assets.
+struct ModelBox {
+    bool known = false;
+    std::array<int16_t, 3> least{};
+    std::array<int16_t, 3> most{};
+};
+ModelBox model_box(uint16_t kazooie_asset);
 
 struct NewAsset {
     uint16_t slot = 0; // Tooie asset number

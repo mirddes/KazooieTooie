@@ -48,7 +48,8 @@ constexpr uint32_t jinjo_jiggy(uint32_t kazooie_level) {
 enum class StartKind : uint8_t {
     Tooie = 0, // also every file from before there was a choice
     Kazooie = 1,     // Tooie opens when Kazooie is finished
-    KazooieOpen = 2, // Tooie is open from the start
+    KazooieOpen = 2, // Tooie opens on first going into the lair
+    KazooieOpenMoves = 3, // the same, and all of Kazooie's moves come with it
 };
 
 struct Progress {
@@ -74,7 +75,7 @@ struct Progress {
     uint8_t reserved = 0;
 
     StartKind start_kind() const {
-        return start <= 2 ? static_cast<StartKind>(start) : StartKind::Tooie;
+        return start <= 3 ? static_cast<StartKind>(start) : StartKind::Tooie;
     }
 
     bool operator==(const Progress&) const = default;

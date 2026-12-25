@@ -144,6 +144,7 @@ private:
         std::array<Track, 16> tracks;
         std::array<Channel, 16> channels;
         std::array<bool, 14> markers{};
+        double played_us = 0.0; // for tests
         double us_per_tick = 488.0;
         double ticks = 0.0;
         uint32_t division = 0;

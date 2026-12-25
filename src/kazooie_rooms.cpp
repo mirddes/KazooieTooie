@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <bit>
 #include <cstdio>
 #include <initializer_list>
+#include <iterator>
 #include <map>
 
 #include "kazooie_import.hpp"
@@ -167,7 +169,37 @@ void size_room(uint8_t* rdram, recomp_context* ctx) {
     }
 }
 
+// Both games darken the player like the floor below. In these rooms of Kazooie's it
+// can get as dark as 50 of 255, elsewhere only 200. Tooie does the first in every
+// room it doesn't know. From src/core2/code_12F30.c of the Banjo-Kazooie
+// decompilation (CC0).
+constexpr uint8_t kDarkRooms[] = {
+    0x07, 0x02, 0x1B, 0x0B, 0x21, 0x22, 0x23, 0x28, 0x29, 0x2A, 0x2C, 0x2D,
+    0x2E, 0x2B, 0x26, 0x1C, 0x1D, 0x31, 0x34, 0x35, 0x36, 0x3A, 0x37, 0x3E,
+    0x38, 0x39, 0x3F, 0x3B, 0x3C, 0x3D, 0x8B, 0x43, 0x44, 0x45, 0x46, 0x5A,
+    0x5B, 0x5C, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67,
+    0x68, 0x11, 0x10, 0x0C, 0x8F, 0x8D, 0x69, 0x6A, 0x6B, 0x6C, 0x6D, 0x70,
+    0x71, 0x72, 0x6E, 0x6F, 0x74, 0x75, 0x7A, 0x76, 0x77, 0x78, 0x79, 0x80,
+    0x90, 0x93, 0x92, 0x8C,
+};
+
+void shade_player(uint8_t* rdram, recomp_context* ctx) {
+    const uint32_t map = current_kazooie_map(rdram);
+    if (map == 0) return;
+    constexpr int kDark = 1;
+    constexpr int kUsual = 2;
+    ctx->r10 = std::ranges::find(kDarkRooms, map) != std::end(kDarkRooms) ? kDark : kUsual;
+    // Kazooie never takes the floor's colour, only its brightness. In Tooie a floor
+    // with this flag does the same.
+    constexpr int32_t kFloorFlags = 0xF4; // on the stack
+    MEM_W(kFloorFlags, ctx->r29) |= 0x04000000;
+}
+
 } // namespace tooie::kazooie
+
+extern "C" void tooie_kz_shade_player(uint8_t* rdram, recomp_context* ctx) {
+    tooie::kazooie::shade_player(rdram, ctx);
+}
 
 extern "C" void tooie_kz_room_size(uint8_t* rdram, recomp_context* ctx) {
     tooie::kazooie::size_room(rdram, ctx);

@@ -9,8 +9,6 @@
 // The doors that open for a number of notes. From func_80387730 and
 // func_80387DA8 in src/lair/lairspawnqueue.c in the Banjo-Kazooie decompilation
 // (github.com/n64decomp/banjo-kazooie, CC0).
-//
-// Not here yet: Kazooie's first note door also needs a lesson from Bottles.
 namespace tooie::kazooie {
 namespace {
 
@@ -22,6 +20,9 @@ constexpr uint32_t kOpening = 0x2C;
 
 constexpr uint32_t kNoteMesh = 0x1F2;
 constexpr uint32_t kNumberMesh = 0x1F3;
+
+constexpr uint32_t kLearned = 0x800C6E38; // (move)
+constexpr uint32_t kNoteDoorLesson = 0x13; // as a move
 
 constexpr float kGlowStep = 3.5F * kFrames; // a second
 constexpr float kFadeStep = 7.0F * kFrames;
@@ -77,6 +78,9 @@ void update(uint8_t* rdram, recomp_context* ctx) {
         const uint32_t notes = all_notes ? 900 : save().note_score();
         const float away = distance(player, position(rdram, actor));
         if (away < kNear) show_counter(game, rdram, kHudNotes, notes);
+        // The doors wait for Bottles to explain them. Tooie's files begin with that.
+        game.call(kLearned, kNoteDoorLesson);
+        if (game.result() == 0) return;
         if (notes < note_door_cost(door)) {
             if (door >= 2 && away < kWarn) {
                 say_once_this_session(game, rdram, kTooFewNotes);

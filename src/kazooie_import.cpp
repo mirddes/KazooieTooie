@@ -18,6 +18,7 @@
 #include "kazooie_models.hpp"
 #include "kazooie_mumbo/mumbo.hpp"
 #include "kazooie_objects/collectables.hpp"
+#include "kazooie_objects/treasure_cove.hpp"
 #include "kazooie_enemies/enemies.hpp"
 #include "kazooie_objects/door_scene.hpp"
 #include "kazooie_objects/extra_health.hpp"
@@ -49,6 +50,9 @@ constexpr uint16_t kLobbyOpaque = 0x14F3;
 constexpr uint16_t kLobbyTranslucent = 0x150B;
 constexpr uint16_t kFirstLayout = 0x71C; // plus the map's number
 constexpr uint8_t kLobbyMap = 0x69;
+constexpr uint8_t kSandcastle = 0x0A;
+constexpr uint8_t kCoveMap = 0x07;
+constexpr uint16_t kSandcastleDoor = 250; // radius
 
 struct KazooieMap {
     uint8_t map;
@@ -692,6 +696,7 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
             continue;
         }
         if (map == kSpiralMountainMap) remember_mountain(records);
+        if (map == kCoveMap) remember_cove(records);
         enemy_records(map, records, std::move(places));
         if (!piece_on("cameras")) cameras.clear();
         if (std::getenv("KT_SCENE_LOG") != nullptr) { // for tests
@@ -703,6 +708,13 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
             }
         }
         std::vector<Record> converted = convert_records(records, tooie_map, cameras);
+        if (map == kSandcastle) {
+            // Banjo floats in front of this one, against its boards.
+            for (Record& record : converted) {
+                if (record.category != kDoorCategory) continue;
+                record.radius = std::max(record.radius, kSandcastleDoor);
+            }
+        }
         // convert_records has the placed objects already. This adds the notes.
         if (piece_on("collectables")) {
             const std::vector<Record> notes = collectable_records(map, {});

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -36,31 +37,33 @@ struct Scene {
     Skip skip = Skip::Never; // with Start, to skip_map
     uint8_t skip_map = 0;
     uint8_t skip_entrance = 0;
+    // It moves on after this long whatever happens: half as long again as it takes.
+    float longest = 180.0F; // seconds
 };
 constexpr uint8_t kMountain = 0x01;
 constexpr uint8_t kFromHouse = 0x12;
 constexpr uint8_t kLobby = 0x69;
 constexpr std::array kScenes = {
-    Scene{0x85, 0, 0x7B, 0, Skip::Always, kMountain, kFromHouse},
-    Scene{0x7B, 1, 0x81, 0, Skip::Always, kMountain, kFromHouse},
-    Scene{0x81, 0, 0x7D, 0, Skip::Always, kMountain, kFromHouse},
-    Scene{0x7D, 0, 0x7C, 0, Skip::Always, kMountain, kFromHouse},
-    Scene{0x7C, 0, 0x86, 0, Skip::Always, kMountain, kFromHouse},
-    Scene{0x86, 0, 0x89, 0, Skip::Always, kMountain, kFromHouse},
-    Scene{0x89, 0, kMountain, kFromHouse, Skip::Always, kMountain, kFromHouse},
+    Scene{0x85, 0, 0x7B, 0, Skip::Always, kMountain, kFromHouse, 20.0F},
+    Scene{0x7B, 1, 0x81, 0, Skip::Always, kMountain, kFromHouse, 110.0F},
+    Scene{0x81, 0, 0x7D, 0, Skip::Always, kMountain, kFromHouse, 45.0F},
+    Scene{0x7D, 0, 0x7C, 0, Skip::Always, kMountain, kFromHouse, 55.0F},
+    Scene{0x7C, 0, 0x86, 0, Skip::Always, kMountain, kFromHouse, 45.0F},
+    Scene{0x86, 0, 0x89, 0, Skip::Always, kMountain, kFromHouse, 50.0F},
+    Scene{0x89, 0, kMountain, kFromHouse, Skip::Always, kMountain, kFromHouse, 55.0F},
     Scene{0x82, 0, kLobby, 0x12, Skip::Always, kLobby, 0x12},
 };
 
 // Some scenes may never set their flag here, if what sets it isn't ported. They
-// are over this long after their camera has stopped, or at the latest.
+// are over this long after their camera has stopped.
 constexpr float kAfterCamera = 1.0F;
-constexpr float kLongest = 180.0F;
 
 struct State {
     uint32_t map = 0; // Tooie's number
     bool leaving = false;
     bool holding = false;
     bool hidden = false;
+    int still = -1; // the still camera that `at` was found for
     bool had_view = false;
     float seconds = 0.0F;
     float without_view = 0.0F;
@@ -117,6 +120,42 @@ bool cutscene_map(uint8_t* rdram) {
     return scene_of(current_kazooie_map(rdram)) != nullptr;
 }
 
+// Some of Kazooie's still cameras stand behind a wall, which it doesn't draw from
+// that side. Tooie does, so the camera goes along its own line of sight until it is
+// past any wall between it and the player.
+static Vector clear_of_walls(uint8_t* rdram, recomp_context* ctx, const Vector& camera,
+                             const Vector& turned) {
+    constexpr uint32_t kLineMeetsMap = 0x800BEF00;
+    constexpr uint32_t kMapParts = 0x004A0021;
+    constexpr float kHead = 100.0F;
+    constexpr float kPastWall = 60.0F;
+    StackRoom room(ctx);
+    Game game(rdram, ctx);
+    const auto put = [&](uint32_t slot, const Vector& value) {
+        const gpr at = room.vector(slot);
+        write_float(rdram, at, value.x);
+        write_float(rdram, at + 4, value.y);
+        write_float(rdram, at + 8, value.z);
+        return at;
+    };
+    Vector from = player_position(game, rdram);
+    from.y += kHead;
+    const gpr end = put(1, camera); // the game moves it to where the line stops
+    game.call(kLineMeetsMap, put(0, from), end, put(2, {}), kMapParts);
+    if (game.result() == 0) return camera;
+    const float pitch = turned.x * kDegrees;
+    const float yaw = turned.y * kDegrees;
+    const Vector sight{-std::sin(yaw) * std::cos(pitch), std::sin(pitch),
+                       -std::cos(yaw) * std::cos(pitch)};
+    const float forward = (read_float(rdram, end) - camera.x) * sight.x +
+                          (read_float(rdram, end + 4) - camera.y) * sight.y +
+                          (read_float(rdram, end + 8) - camera.z) * sight.z + kPastWall;
+    if (forward <= 0.0F) return camera;
+    std::fprintf(stderr, "[kazooie] camera %.0f past a wall\n", forward);
+    return {camera.x + sight.x * forward, camera.y + sight.y * forward,
+            camera.z + sight.z * forward};
+}
+
 void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles) {
     const uint32_t map = MEM_HU(0, address(kCurrentMap));
     if (map != g_state.map) {
@@ -139,9 +178,17 @@ void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles
     if (view) {
         g_state.had_view = true;
         g_state.without_view = 0.0F;
-        g_state.at = {at[0], at[1], at[2]};
-        g_state.angles = {turn[0], turn[1], turn[2]};
+        const Vector turned{turn[0], turn[1], turn[2]};
+        const bool in_play = scene == nullptr && !moving;
+        if (!in_play) {
+            g_state.at = {at[0], at[1], at[2]};
+        } else if (g_state.still != still) {
+            g_state.at = clear_of_walls(rdram, ctx, {at[0], at[1], at[2]}, turned);
+        }
+        g_state.still = in_play ? still : -1;
+        g_state.angles = turned;
     }
+    if (!view) g_state.still = -1;
     const bool present = player_in_room(rdram);
     if (scene == nullptr) {
         if (present) hold(game, moving); // whoever talks holds the player already
@@ -165,7 +212,7 @@ void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles
             } else if (kz_map_flag(scene->over_flag) != 0) {
                 leave(game, scene->next_map, scene->next_entrance, "over");
             } else if ((g_state.had_view && g_state.without_view > kAfterCamera) ||
-                       g_state.seconds > kLongest) {
+                       g_state.seconds > scene->longest) {
                 leave(game, scene->next_map, scene->next_entrance, "ran out");
             }
         }

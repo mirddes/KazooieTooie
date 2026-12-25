@@ -57,6 +57,7 @@ int kt_text_shown(void); // Kazooie's number, or -1
 void kt_text_speed(int letters, int pause, int end_pause);
 int kt_sound_goes_on(int kazooie_sound);
 int kt_music_marker(int marker); // whether the room's music has passed it
+void kt_log_wait(uint32_t kazooie_id, int marker, int begins, float seconds);
 void kt_music_channels(int mask, float seconds);
 void kt_quiet_music(int quiet, int step);
 // For the lessons (teacher_shim.c). Hold and release go in pairs.
@@ -95,7 +96,7 @@ typedef struct {
     float blend_seconds;
     float progress; // 0 to 1
 } KtObject;
-enum { KT_TOUCH_NONE, KT_TOUCH_PLAIN, KT_TOUCH_HURTS };
+enum { KT_TOUCH_NONE, KT_TOUCH_PLAIN, KT_TOUCH_HURTS, KT_TOUCH_ALWAYS_HURTS };
 void kt_show(uint32_t marker, const KtObject* object);
 // The same for an object that this side only moves. 0 if it is gone.
 int kt_move(uint32_t marker, uint32_t kazooie_id, const float position[3], float yaw);
@@ -151,11 +152,15 @@ int kz_next(int number);    // our numbers one after the other, from 0, back to 
 void kz_new_map(void);      // the last map's objects are all gone
 void kz_hazards_step(void);
 void kz_hazards_new_map(void);
+void kz_sand_steam_forget(void);
+void kz_sand_steam_place(const uint32_t words[5]); // the five words of a record
+void kz_sand_steam_step(void);
 void kz_step(void);         // a thirtieth of a second
 void kz_show_all(void);     // tells Tooie where everything is now
 void kz_draw(int number);
 enum { KZ_TOUCHED, KZ_HIT };
 void kz_contact(int number, int kind, int hitbox); // hitbox: 0 none, -1 an egg
+int kz_takes_eggs(uint32_t marker); // whether an egg does anything to it now
 void kz_talk_ended(int token, int text, int answer);
 
 #ifdef __cplusplus

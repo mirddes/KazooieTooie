@@ -73,6 +73,10 @@ bool say_once(Game& game, uint8_t* rdram, uint32_t flag, uint32_t mask = 0);
 bool say_once_this_session(Game& game, uint8_t* rdram, uint32_t flag,
                            uint32_t mask = 0);
 
+// The same as say_once, but only in a file that began in Kazooie: Tooie's have
+// heard it all from Tooie. For whatever is picked up (kazooie_first_times.cpp).
+void say_first_time(Game& game, uint8_t* rdram, uint32_t flag);
+
 // For the sounds: the sounds a portrait makes as it talks, up to five.
 // `pitch` is Kazooie's; `sound` is a Tooie sound number. Without this, each
 // uses the voice of a Tooie character like it.

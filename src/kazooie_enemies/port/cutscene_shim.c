@@ -29,9 +29,13 @@ static s32 s_nodes_read;
 #define NODE_NUMBER(node) ((node)->words[4] >> 20)
 #define NODE_NEXT(node) ((node)->words[4] >> 8 & 0xFFF)
 
-void kz_forget_nodes(void) { s_node_count = 0; }
+void kz_forget_nodes(void) {
+    kz_sand_steam_forget();
+    s_node_count = 0;
+}
 
 void kz_node(const uint32_t words[5]) {
+    kz_sand_steam_place(words);
     if (s_nodes == NULL) s_nodes = kt_low_memory(KZ_NODES * sizeof(Node));
     if (s_nodes == NULL || s_node_count == KZ_NODES) return;
     memcpy(s_nodes[s_node_count++].words, words, sizeof(Node));
@@ -352,6 +356,21 @@ bool musicSlot_func_802501A0(u8 slot, s32 marker, s32 *channel) {
     return kt_music_marker(marker);
 }
 void musicSlot_func_80250170(u8 slot, s32 marker, s32 arg2) {} // asking forgets it
+
+// A cutscene's camera must not stand still for good because a beat was missed.
+#define CAMERA_MARKER 0x12
+static s32 s_camera_waited; // steps
+void kz_waits_for_music(s32 kind, s32 marker) {
+    if (kind == 0x66 || kind == 0x6C) s_camera_waited = 0;
+    kt_log_wait(kind, marker, TRUE, 0.0f);
+}
+bool kz_waited_enough(s32 marker_kind, s32 kind, s32 marker) {
+    const s32 most = (gsworld_getMap() == MAP_81_CS_INTRO_GL_DINGPOT_2 ? 8 : 40) * 30;
+    if (marker_kind != CAMERA_MARKER || ++s_camera_waited < most) return FALSE;
+    s_camera_waited = 0;
+    kt_log_wait(kind, marker, FALSE, most / 30.0f);
+    return TRUE;
+}
 void musicSlot_stepToChannelMask(s32 slot, u16 mask, f32 speed) {
     kt_music_channels(mask, speed);
 }
@@ -420,7 +439,9 @@ void kz_cutscene_step(void) {
     update_shakes(s_shaken);
     step_tint();
     func_802FA0F8(); // sounds that go on
-    func_802C79C4(); // eyes that the map's flags open and close
+    // Eyes that the map's flags open and close. It clears those flags, so it is
+    // only for the cutscenes' maps, as in gsworld.c.
+    if (level_get() == LEVEL_D_CUTSCENE) func_802C79C4();
 }
 
 // Objects without a model.

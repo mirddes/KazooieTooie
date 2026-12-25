@@ -10,6 +10,7 @@ constexpr uint16_t kTurboTrainersId = 0x2C;
 constexpr uint16_t kTokenId = 0x2D;
 constexpr uint16_t kJiggyId = 0x46;
 constexpr uint16_t kHoneycombId = 0x47;
+constexpr uint16_t kExtraLifeId = 0x49;
 constexpr uint16_t kNoteId = 0x51;
 constexpr uint16_t kJinjoYellowId = 0x5E;
 constexpr uint16_t kJinjoOrangeId = 0x5F;

@@ -14,6 +14,8 @@ extern f32  func_803240E0(struct56s *, f32, f32, s32 *);
 extern void func_8032417C(struct56s *, f32, f32[3], f32[3]);
 extern void func_80328FF0(Actor *, f32);
 extern void func_8032DC70(s32);
+extern bool kz_waited_enough(s32, s32, s32); // port
+extern void kz_waits_for_music(s32, s32); // port
 
 typedef struct {
     f32 unk0;
@@ -874,6 +876,7 @@ s32 func_803422D4(Actor *arg0, Union_glspline *arg1, SplineList *arg2){
         if (arg1->t1.unk8.bit8){
             if (arg1->t1.unk10.bit5){
                 arg0->unk138_3 = arg1->t1.unkC.bit11 - 0x69;
+                kz_waits_for_music(arg0->modelCacheIndex, arg1->t1.unkC.bit11); // port
             } else {
                 arg0->unk54 = ((f32) arg1->t1.unkC.bit11) / 4;
             }
@@ -1204,7 +1207,8 @@ s32 func_803438E0(Actor *actor, s32 arg1, s32 arg2, s32 arg3) {
                 actor->unk54 = 0.0f;
             }
         }
-        if ((actor->unk138_3 != 0) && musicSlot_func_802501A0(0, actor->unk138_3 + 0x69, NULL)) {
+        if ((actor->unk138_3 != 0) && (musicSlot_func_802501A0(0, actor->unk138_3 + 0x69, NULL)
+                || kz_waited_enough(actor->marker->id, actor->modelCacheIndex, actor->unk138_3 + 0x69))) { // port
             musicSlot_func_80250170(0, actor->unk138_3 + 0x69, 0);
             actor->unk138_3 = 0;
         }

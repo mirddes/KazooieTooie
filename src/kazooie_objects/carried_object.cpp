@@ -50,6 +50,22 @@ const CarriedKind* kind_of(uint16_t kazooie_id) {
 
 bool flag(uint32_t level_flag) { return save().flag(kLevelFlags + level_flag); }
 
+uint32_t bits_of(const CarriedKind& kind) { return kind.count > 1 ? 2 : 1; }
+uint32_t held(const CarriedKind& kind) {
+    return save().flag_bits(kLevelFlags + kind.level_flag_held, bits_of(kind));
+}
+void set_held(const CarriedKind& kind, uint32_t count) {
+    save().set_flag_bits(kLevelFlags + kind.level_flag_held, count, bits_of(kind));
+}
+uint32_t given(const CarriedKind& kind) {
+    return save().flag_bits(kLevelFlags + kind.level_flag_given, bits_of(kind));
+}
+
+UsedPlaces& taken(const CarriedKind& kind) {
+    static std::map<uint16_t, UsedPlaces> places;
+    return places.try_emplace(kind.kazooie_id, kind.level_flag_taken).first->second;
+}
+
 gpr held_marker(Thing& thing) {
     thing.game().call(kHeldMarker);
     return thing.game().result();
@@ -59,7 +75,8 @@ void init(uint8_t* rdram, recomp_context* ctx) {
     Thing thing(rdram, ctx);
     const CarriedKind* const kind = kind_of(rdram, thing.actor());
     // One in the map, when the player comes back with it in the pack.
-    if (kind != nullptr && !flag(kind->level_flag_held)) return;
+    if (kind != nullptr && !flag(kind->level_flag_held) && kind->count == 1) return;
+    if (kind != nullptr && kind->count > 1 && current_kazooie_map(rdram) == kind->home_map) return;
     thing.set_word(actor::kStep, kHeld);
 }
 
@@ -106,7 +123,9 @@ void fly(Thing& thing, const CarriedKind& kind) {
     thing.set_position(at);
     thing.set_word(actor::kStep, kLanded);
     if (kind.pick_up_sound != 0) thing.sound(kind.pick_up_sound);
-    save().set_flag(kLevelFlags + kind.level_flag_given, true);
+    if (kind.tune != 0) thing.music(kind.tune);
+    save().set_flag_bits(kLevelFlags + kind.level_flag_given,
+                         std::min(given(kind) + 1, kind.count), bits_of(kind));
 }
 
 void update(uint8_t* rdram, recomp_context* ctx) {
@@ -116,11 +135,14 @@ void update(uint8_t* rdram, recomp_context* ctx) {
     const uint8_t bits = MEM_BU(kHoldBits, thing.actor());
     switch (thing.word(actor::kStep)) {
     case kWaiting:
-        if (flag(kind->level_flag_given)) thing.remove();
+        if (kind->count > 1 ? taken(*kind).used(thing.position())
+                            : flag(kind->level_flag_given)) {
+            thing.remove();
+        }
         break;
     case kHeld:
         if ((bits & kLetGo) != 0) {
-            save().set_flag(kLevelFlags + kind->level_flag_held, false);
+            set_held(*kind, held(*kind) - 1);
             throw_it(thing);
         } else if (static_cast<uint32_t>(held_marker(thing)) !=
                    static_cast<uint32_t>(MEM_W(actor::kMarker, thing.actor()))) {
@@ -139,9 +161,11 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
         Thing thing(rdram, ctx);
         const CarriedKind* const kind = kind_of(rdram, thing.actor());
         if (kind != nullptr && thing.word(actor::kStep) == kWaiting &&
-            !flag(kind->level_flag_held) && !flag(kind->level_flag_given) &&
+            held(*kind) + given(*kind) < kind->count &&
             may_collect(thing.game(), rdram, player)) {
-            save().set_flag(kLevelFlags + kind->level_flag_held, true);
+            set_held(*kind, held(*kind) + 1);
+            if (kind->count > 1) taken(*kind).use(thing.position());
+            if (kind->tune != 0) thing.music(kind->tune);
             if (kind->pick_up_sound != 0) thing.sound(kind->pick_up_sound);
             if (kind->first_time_flag != 0) {
                 say_once(thing.game(), rdram, kind->first_time_flag, kTalkQueue);
@@ -156,10 +180,11 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
 
 bool has_carried(uint16_t kazooie_id) {
     const CarriedKind* const kind = kind_of(kazooie_id);
-    return kind != nullptr && flag(kind->level_flag_held);
+    return kind != nullptr && held(*kind) > 0;
 }
 
-bool take_carried(Thing& character, uint16_t kazooie_id, float shows, float gives) {
+bool take_carried(Thing& character, uint16_t kazooie_id, float shows, float gives,
+                  std::optional<Vec> lands) {
     if (!has_carried(kazooie_id) || !character.player_within(shows)) return false;
     uint8_t* const rdram = character.memory();
     const int32_t player = character.player();
@@ -178,7 +203,7 @@ bool take_carried(Thing& character, uint16_t kazooie_id, float shows, float give
     if (object == 0 || actor_id(rdram, object) != kActorBase + kazooie_id) return false;
     game.call(kThrowHeld);
     if (game.result() == 0) return false;
-    const Vec at = character.position();
+    const Vec at = lands.value_or(character.position());
     game.set_vector(at.x, at.y, at.z);
     game.call(kThrowTo, game.vector());
     return true;

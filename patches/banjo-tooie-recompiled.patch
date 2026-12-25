@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59ccd6817ab 100644
+index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba438904a6346b 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -102,6 +102,7 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
@@ -10,7 +10,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
  
  set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/cutscene_skip.cpp
-@@ -114,6 +115,75 @@ set(SOURCES
+@@ -114,6 +115,84 @@ set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/breegull_trace.cpp
      ${CMAKE_SOURCE_DIR}/src/breegull_config.cpp
      ${CMAKE_SOURCE_DIR}/src/register_overlays.cpp
@@ -30,6 +30,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_mumbo/mumbo.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_notes.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/bigbutt.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/blubber.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/brentilda.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/carried_object.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/character.cpp
@@ -38,7 +39,11 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/collectables.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/conga.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/cove_buildings.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/cove_water.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/treasure_hunt.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/empty_honeycomb.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_life.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/flames.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/game_call.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/grublin.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/grunty_taunts.cpp
@@ -55,6 +60,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/door_scene.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_breakables.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_switches.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_witch_doors.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_water.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_progress.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/level_sign.cpp
@@ -62,6 +68,8 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/pickup_counters.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/counter_pictures.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_health.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/drips.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/egg_kinds.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/loose_items.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mud_hut.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/moved_honeycombs.cpp
@@ -78,6 +86,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_progress.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_rooms.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_save.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_first_times.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_scenes.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_start.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_synth.cpp
@@ -86,7 +95,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
      ${CMAKE_SOURCE_DIR}/src/rom_decompression.cpp
      ${CMAKE_SOURCE_DIR}/src/test_harness.cpp
      ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
-@@ -298,7 +368,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
+@@ -298,7 +377,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
  set(RECOMP_FRONTEND_RT64_PATH ${RT64_DIR})
  add_subdirectory(${RECOMPFRONTEND_DIR} ${CMAKE_BINARY_DIR}/RecompFrontend)
  
@@ -97,7 +106,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59c
      recompui
      recompinput
 diff --git a/banjotooie.us.toml b/banjotooie.us.toml
-index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..3edfaafa43e68eb0c44355cbae6736c12d3f82ce 100644
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565b0f3fb48 100644
 --- a/banjotooie.us.toml
 +++ b/banjotooie.us.toml
 @@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
@@ -109,7 +118,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..3edfaafa43e68eb0c44355cbae6736c1
  
  # func_80098BA8 is the verified player draw wrapper, so its entry and exit
  # bracket exactly the draws belonging to one player. The identity comes from
-@@ -732,3 +732,579 @@ func = "sumole_entrypoint_16"
+@@ -732,3 +732,612 @@ func = "sumole_entrypoint_16"
  before_vram = 0x80801AA0
  text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
  
@@ -519,6 +528,12 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..3edfaafa43e68eb0c44355cbae6736c1
 +before_vram = 0x800BE90C
 +text = "tooie_kz_room_size(rdram, ctx);"
 +
++# How dark the floor makes the player there
++[[patches.hook]]
++func = "func_800A1968"
++before_vram = 0x800A1E08
++text = "tooie_kz_shade_player(rdram, ctx);"
++
 +# The scene of a world's door opening, and the lair's water (src/kazooie_objects/door_scene.cpp)
 +[[patches.hook]]
 +func = "func_8010FE14"
@@ -559,6 +574,28 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..3edfaafa43e68eb0c44355cbae6736c1
 +func = "func_80800078_chbounce"
 +before_vram = 0x80800180
 +text = "tooie_kz_honeycomb(rdram, ctx);"
++
++# Tooie's tips and special honeycombs, and pads before their lesson, in Kazooie's
++# maps (src/kazooie_first_times.cpp)
++[[patches.hook]]
++func = "sudialog_entrypoint_0"
++before_vram = 0x80800048
++text = "if (tooie_kz_no_tip(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_80800328_chhoney"
++before_vram = 0x80800350
++text = "tooie_kz_honey(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_80800018_chshockjump"
++before_vram = 0x80800018
++text = "if (ctx->r5 == 0x91 && tooie_kz_pad_untaught(rdram, ctx, 0xD)) return;"
++
++[[patches.hook]]
++func = "func_808000AC_chshockjump"
++before_vram = 0x808000AC
++text = "if (ctx->r5 == 0x91 && tooie_kz_pad_untaught(rdram, ctx, 0x9)) return;"
 +
 +# Kazooie's trees, grass and other scenery (src/kazooie_hooks.cpp)
 +[[patches.hook]]
@@ -689,6 +726,11 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..3edfaafa43e68eb0c44355cbae6736c1
 +func = "func_800A7990"
 +before_vram = 0x800A7990
 +text = "tooie_kz_leave_room(rdram, ctx);"
++
++[[patches.hook]] # an egg or an explosion has met something
++func = "glhittableDll_entrypoint_1"
++before_vram = 0x80800084
++text = "tooie_kz_egg_hit(rdram, ctx);"
 diff --git a/include/tooie_recomp.h b/include/tooie_recomp.h
 index f31249a3398fce0f864f477b7efc1643e52f3648..49b9b604fb29f9157a70211aa9f6a28bedbd1487 100644
 --- a/include/tooie_recomp.h

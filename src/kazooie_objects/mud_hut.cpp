@@ -4,6 +4,7 @@
 #include "../kazooie_models.hpp"
 #include "../kazooie_notes.hpp"
 #include "mumbos_mountain.hpp"
+#include "object_ids.hpp"
 #include "object_tools.hpp"
 #include "tooie_recomp.h"
 
@@ -11,7 +12,7 @@
 // gives the next prize in a fixed order, ending with a Jiggy. From MM/ch/hut.c.
 //
 // Different from Kazooie: prizes are put on the ground around the hut and are
-// not thrown, and the extra life has nothing to give, as Tooie has no lives. What
+// not thrown. What
 // is left of a hut can be stood on, as in Kazooie: it is only not solid while it
 // falls.
 namespace tooie::kazooie {
@@ -68,6 +69,7 @@ void give_prize(Thing& hut, uint32_t smashed_before) {
     case 1: spill(hut, mm::kBlueEgg, 1); break; // a nest, for Kazooie's 5
     case 2: spill(hut, mm::kGrublin, 1); break;
     case 3: spill(hut, mm::kGreenJinjo, 1); break;
+    case 4: hut.spawn(kExtraLifeId, beside(hut, 0, 1)); break;
     case 5: {
         Vec at = hut.position();
         at.y += kJiggyHeight;

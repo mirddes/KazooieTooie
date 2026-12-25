@@ -2,6 +2,7 @@
 
 #include "../kazooie_actors.hpp"
 #include "../kazooie_audio.hpp"
+#include "../kazooie_dialog.hpp"
 #include "../kazooie_save.hpp"
 #include "collectable_places.hpp"
 #include "collectables.hpp"
@@ -70,6 +71,7 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
                           actor + actor::kPosition, 2000, 4000);
             remove_actor(game, actor);
             show_found(game, rdram, Found::Token);
+            say_first_time(game, rdram, 0x4);
         }
     }
     ctx->r2 = message == kTouched;

@@ -59,6 +59,7 @@ void register_notes(const SpriteAnimation& animation);
 void register_jiggy();
 void register_token(const SpriteAnimation& animation);
 void register_honeycomb();
+void register_extra_life();
 void register_jinjos();
 void register_loose_items();
 

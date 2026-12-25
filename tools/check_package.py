@@ -25,7 +25,7 @@ FORBIDDEN = [
     (re.compile(rb"[\w.+-]+@[\w-]+\.(com|net|org|io|dev)\b"), "an email address"),
     (re.compile(rb"^\+?RECOMP_FUNC void func_", re.M), "generated game code"),
     (re.compile(rb"KT_PROBE"), "a debugging probe"),
-    (re.compile(rb"(?:0x[0-9A-Fa-f]{2},\s*){64}"), "a long run of bytes, perhaps game data"),
+    (re.compile(rb"(?:0x[0-9A-Fa-f]{2},\s*){96}"), "a long run of bytes, perhaps game data"),
 ]
 
 

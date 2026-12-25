@@ -41,6 +41,7 @@ constexpr uint32_t kAllButControls = 0x3F;
 
 constexpr uint32_t kMeshEffectSize = 0xA8;
 constexpr uint8_t kColourEffect = 2;
+constexpr uint8_t kWaterEffect = 3;
 
 constexpr float kSoundNear = 1000.0F;
 constexpr float kSoundFar = 4000.0F;
@@ -176,18 +177,26 @@ gpr mesh_effect(Game& game, uint8_t* rdram, gpr actor, uint32_t mesh) {
     return game.result();
 }
 
-gpr map_mesh_effect(Game& game, uint8_t* rdram, uint32_t mesh) {
+static gpr map_effect(Game& game, uint8_t* rdram, uint32_t mesh, uint8_t kind) {
     const gpr list = MEM_W(0, guest(kMapMeshEffects));
     if (list == 0) return 0;
     game.call(kVectorEnd, list);
     const gpr end = game.result();
     game.call(kVectorBegin, list);
     for (gpr at = game.result(); at != end; at += kMeshEffectSize) {
-        if (MEM_BU(6, at) == kColourEffect && MEM_HU(4, at) == mesh) {
+        if (MEM_BU(6, at) == kind && MEM_HU(4, at) == mesh) {
             return at + 8;
         }
     }
     return 0;
+}
+
+gpr map_mesh_effect(Game& game, uint8_t* rdram, uint32_t mesh) {
+    return map_effect(game, rdram, mesh, kColourEffect);
+}
+
+gpr map_water(Game& game, uint8_t* rdram, uint32_t mesh) {
+    return map_effect(game, rdram, mesh, kWaterEffect);
 }
 
 void fade_mesh(Game& game, gpr effect, uint32_t from, uint32_t to,

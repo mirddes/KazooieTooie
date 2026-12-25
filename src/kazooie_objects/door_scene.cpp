@@ -16,6 +16,7 @@
 #include "../kazooie_save.hpp"
 #include "../kazooie_scenes.hpp"
 #include "collectables.hpp"
+#include "cove_water.hpp"
 #include "lair.hpp"
 #include "lair_game.hpp"
 #include "lair_progress.hpp"
@@ -68,14 +69,36 @@ struct SwitchScene {
     // it doesn't draw from that side. Here the wall is drawn, so the camera goes this
     // much further along its own line of sight.
     float forward;
+    float jiggy_at; // seconds into the shot
     Scene scene;
 };
 constexpr std::array kSwitchScenes = {
-    SwitchScene{0x18, 450.0F, {kNoPicture, 0x69, 0, 0x4, 0.0F, 4.0F,
+    // Mumbo's Mountain, Treasure Trove Cove, Clanker's Cavern, Bubblegloop Swamp
+    SwitchScene{0x18, 450.0F, 1.0F, {kNoPicture, 0x69, 0, 0x4, 0.0F, 4.0F,
                        {{{0, 0}, {4, kNone}, {4, kNone}}}}},
+    SwitchScene{0x1A, 0.0F, 1.0F, {kNoPicture, 0x6D, 0, 0x14, 0.0F, 2.5F,
+                       {{{0, 0}, {0.8F, 1}, {2.5F, kNone}}}}},
+    SwitchScene{0x9A, 0.0F, 1.0F, {kNoPicture, 0x6A, 0, 0x14, 0.0F, 1.3F,
+                       {{{0, 0xD}, {1.3F, kNone}, {1.3F, kNone}}}}},
+    SwitchScene{0x9F, 0.0F, 1.0F, {kNoPicture, 0x71, 0, 0x14, 0.0F, 3.2F,
+                       {{{0, 0xB}, {0.8F, 0xC}, {3.2F, kNone}}}}},
+    // Freezeezy Peak, Gobi's Valley, Mad Monster Mansion
+    SwitchScene{0x47, 0.0F, 1.0F, {kNoPicture, 0x6F, 0, 0x15, 0.0F, 3.3F,
+                       {{{0, 5}, {1.2F, 6}, {3.3F, kNone}}}}},
+    SwitchScene{0xA0, 0.0F, 1.0F, {kNoPicture, 0x6E, 0, 0x14, 0.0F, 3.0F,
+                       {{{0, 2}, {0.8F, 3}, {3, kNone}}}}},
+    SwitchScene{0x19, 0.0F, 1.0F, {kNoPicture, 0x6F, 0, 0x14, 0.0F, 4.0F,
+                       {{{0, 0}, {4, kNone}, {4, kNone}}}}},
+    // Rusty Bucket Bay, Click Clock Wood
+    SwitchScene{0x1C, 0.0F, 1.0F, {kNoPicture, 0x76, 0, 0xE, 0.0F, 4.0F,
+                       {{{0, 0}, {4, kNone}, {4, kNone}}}}},
+    SwitchScene{0x46, 0.0F, 1.0F, {kNoPicture, 0x79, 0, 0x15, 0.0F, 4.0F,
+                       {{{0, 2}, {1.5F, 3}, {4, kNone}}}}},
+    // Both eyes in Clanker's room have been pressed. This one is in the same room.
+    SwitchScene{0x9D, 0.0F, 0.0F, {kNoPicture, 0x6A, 0, 0, 0.0F, 2.5F,
+                       {{{0, 0xE}, {2.5F, kNone}, {2.5F, kNone}}}}},
 };
 constexpr float kSwitchDelay = 1.0F;       // from the press to leaving
-constexpr float kJiggyAppearsAfter = 1.0F; // of the shot
 
 constexpr uint32_t kDoorRoomEntrance = 1; // every room we travel to has it
 constexpr float kGivesUpAfter = 15.0F; // seconds, if a room never comes
@@ -132,6 +155,13 @@ const View* view_now() {
         if (found != g_views.end()) view = &found->second;
     }
     return view;
+}
+
+float jiggy_time() {
+    for (const SwitchScene& shown : kSwitchScenes) {
+        if (&shown.scene == g_state.scene) return shown.jiggy_at;
+    }
+    return 0.0F;
 }
 
 void hold(Game& game, bool wanted) {
@@ -256,7 +286,12 @@ void start_switch_scene(uint8_t* rdram, uint32_t progress_flag) {
 bool switch_scene_waits() {
     if (g_state.scene == nullptr || g_state.scene->picture != kNoPicture) return false;
     return g_state.step == Step::Waiting || g_state.step == Step::Going ||
-           (g_state.step == Step::Showing && g_state.seconds < kJiggyAppearsAfter);
+           (g_state.step == Step::Showing && g_state.seconds < jiggy_time());
+}
+
+bool switch_scene_shows() {
+    return g_state.step == Step::Showing && g_state.scene != nullptr &&
+           g_state.scene->picture == kNoPicture;
 }
 
 bool scene_keeps_level() {
@@ -536,7 +571,7 @@ void update_door_scene(uint8_t* rdram, recomp_context* ctx, gpr position,
             if (here != g_state.home) {
                 next(Step::Off); // the player has left already
             } else if (g_state.seconds >= kSwitchDelay && !talking(game)) {
-                next(Step::Going);
+                next(here == g_state.scene->map ? Step::Showing : Step::Going);
             }
             return;
         case Step::Going:
@@ -614,6 +649,7 @@ extern "C" void tooie_kz_view(uint8_t* rdram, recomp_context* ctx) {
     const gpr angles = ctx->r6;
     tooie::kazooie::g_views_drawn++;
     tooie::kazooie::update_lair_water(rdram, ctx);
+    tooie::kazooie::update_cove_water(rdram, ctx, position, angles);
     tooie::kazooie::update_door_scene(rdram, ctx, position, angles);
     tooie::kazooie::update_switch_jiggies(rdram, ctx);
     tooie::kazooie::update_moved_honeycombs(rdram, ctx);

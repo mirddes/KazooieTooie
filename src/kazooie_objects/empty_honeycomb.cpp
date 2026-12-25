@@ -3,6 +3,7 @@
 
 #include "../kazooie_actors.hpp"
 #include "../kazooie_audio.hpp"
+#include "../kazooie_dialog.hpp"
 #include "../kazooie_save.hpp"
 #include "collectable_places.hpp"
 #include "collectables.hpp"
@@ -80,6 +81,7 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
             sparkle(game, actor + actor::kPosition, kSparkleHoneycomb);
             remove_actor(game, actor);
             show_found(game, rdram, Found::Honeycomb);
+            say_first_time(game, rdram, 0xB);
         }
     }
     ctx->r2 = message == kTouched;
@@ -100,7 +102,8 @@ void register_honeycomb() {
     def.shadow_scale = 0.8F;
     def.flags_24 = 4; // these three as for Tooie's own
     def.function_2c = 0x80108ED0U;
-    def.flags_3c = 0x88003000;
+    // Without Tooie's 0x2000, as in kUsualFlags: one that is dropped moves.
+    def.flags_3c = 0x88001000;
     def.on_message = on_message;
     register_actor(def);
 }

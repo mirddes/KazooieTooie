@@ -41,6 +41,8 @@ constexpr float kOpenTime = 2.0F;
 constexpr float kDoneTime = 3.0F;
 constexpr float kLaughAt = 2.0F; // seconds before that ends
 
+constexpr int32_t kFirstLesson = 0xF58; // Bottles' words, to 0xF5A
+constexpr int32_t kLastFirstLesson = 0xF5A;
 constexpr int32_t kRemoveLesson = 0xF7C; // Bottles' words
 constexpr int32_t kPlaceAllLesson = 0xF7D;
 
@@ -221,7 +223,8 @@ bool in_a_lesson(Game& game) {
 void finish(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     // He has nothing left to explain here.
     const int32_t text = current_conversation(game);
-    if (text == kRemoveLesson || text == kPlaceAllLesson) {
+    if (text == kRemoveLesson || text == kPlaceAllLesson ||
+        (text >= kFirstLesson && text <= kLastFirstLesson)) {
         close_conversation(game, static_cast<uint32_t>(text));
     }
     play_music(game, kMusicPuzzleDone);
@@ -231,12 +234,25 @@ void finish(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     MEM_W(actor::kStep, actor) = kDone;
 }
 
+// Unlike in Kazooie, pieces also go in while Bottles is still explaining.
+bool place_while_taught(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
+    if (picture_complete(save(), picture) || jiggies_held(save()) == 0 ||
+        !pressed(game, rdram, Button::A)) {
+        return false;
+    }
+    move_jiggies(game, rdram, actor, picture, 1, true);
+    return true;
+}
+
 void wait_for_button(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     // A finished picture stays finished.
     if (picture_complete(save(), picture)) {
         return finish(game, rdram, actor, picture);
     }
-    if (in_a_lesson(game)) return;
+    if (in_a_lesson(game)) {
+        place_while_taught(game, rdram, actor, picture);
+        return;
+    }
     if (wants_to_walk(game, rdram, actor)) return leave(game, rdram, actor);
     const bool one = pressed(game, rdram, Button::A);
     const bool all = !one && save().flag(kPlaceAllTaught) &&
@@ -304,6 +320,7 @@ void update(uint8_t* rdram, recomp_context* ctx) {
             break;
         }
         case kTaught: {
+            if (place_while_taught(game, rdram, actor, picture)) break;
             // The conversation ends this. If it was cut short, don't leave the
             // player held.
             float quiet = read_float(rdram, actor + actor::kTimer) + seconds;

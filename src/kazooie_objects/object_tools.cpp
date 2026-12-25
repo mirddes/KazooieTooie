@@ -292,6 +292,15 @@ bool Thing::buster_lands(uint32_t height_word, uint32_t falling_word) {
     return lands;
 }
 
+bool Thing::buster_strikes(uint32_t height_word, uint32_t falling_word, float reach,
+                           float above) {
+    if (!buster_lands(height_word, falling_word)) return false;
+    const Vec player = player_position();
+    const Vec at = position();
+    return flat_distance(player, at) <= reach && player.y - at.y >= above &&
+           player.y - at.y <= reach * 2.0F;
+}
+
 bool Thing::buster_landed(uint32_t word) const { return number(word) > 0.0F; }
 
 Attack Thing::player_attack() {

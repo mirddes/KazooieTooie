@@ -6,6 +6,7 @@
 #include "tooie_kazooie_lair.h"
 #include "../kazooie_actors.hpp"
 #include "../kazooie_audio.hpp"
+#include "../kazooie_dialog.hpp"
 #include "../kazooie_progress.hpp"
 #include "collectables.hpp"
 #include "object_ids.hpp"
@@ -153,6 +154,7 @@ void note_message(uint8_t* rdram, recomp_context* ctx) {
                           [&](const Note& n) { return n.number == number; });
             sparkle(game, actor + actor::kPosition, kSparkleNote);
             play_tune(kNoteTune, 16000);
+            say_first_time(game, rdram, 0x3);
             remove_actor(game, actor);
             show_found(game, rdram, Found::Note);
         }

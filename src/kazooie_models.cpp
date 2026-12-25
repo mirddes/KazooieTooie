@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <map>
 
 #include "kazooie_import.hpp"
 #include "miniz.h"
@@ -279,7 +280,27 @@ constexpr SpriteFormat kSpriteFormats[] = {
 constexpr SpriteFormat kFourBitIntensity = {
     0x020, 0x040, 4, 0, format_bits(kIntensity, 2), format_bits(kIntensity, 0)};
 
+// --- Boxes -------------------------------------------------------------------
+std::map<uint16_t, ModelBox> g_boxes; // by Kazooie's asset number
+
+// A model's vertices begin with s16[3] least and s16[3] most.
+void keep_box(uint16_t kazooie_asset, std::span<const uint8_t> model) {
+    const size_t vertices = be32(model, 0x10);
+    if (vertices + 12 > model.size()) return;
+    ModelBox box{.known = true};
+    for (size_t i = 0; i < 3; i++) {
+        box.least[i] = static_cast<int16_t>(be16(model, vertices + i * 2));
+        box.most[i] = static_cast<int16_t>(be16(model, vertices + 6 + i * 2));
+    }
+    g_boxes[kazooie_asset] = box;
+}
+
 } // namespace
+
+ModelBox model_box(uint16_t kazooie_asset) {
+    const auto found = g_boxes.find(kazooie_asset);
+    return found == g_boxes.end() ? ModelBox{} : found->second;
+}
 
 uint16_t tooie_asset(uint16_t kazooie_asset) {
     if (kazooie_asset >= kKazooieIds) return 0;
@@ -575,6 +596,7 @@ std::vector<NewAsset> convert_objects(std::span<const uint8_t> rom,
         uint32_t* count = &report.sprites;
         if (placed.flags == kPackedModel) {
             file = convert_object_model(source, error);
+            if (!file.empty()) keep_box(placed.kazooie, source);
             count = &report.models;
         } else if (placed.flags == kPackedAnimation) {
             file = convert_object_animation(source, error);

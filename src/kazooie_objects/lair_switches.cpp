@@ -4,6 +4,7 @@
 #include "../kazooie_save.hpp"
 #include "lair.hpp"
 #include "lair_game.hpp"
+#include "switches.hpp"
 
 // The lair's witch switches, and the grate, pipes and bars that they move. From
 // func_802D4928 in src/core2/code_4C020.c and src/lair/lairspawnqueue.c in the
@@ -15,6 +16,8 @@ namespace tooie::kazooie {
 namespace {
 
 constexpr uint32_t kBuster = actor::kOwnA;
+constexpr uint32_t kPlayerHeight = actor::kOwnB;
+constexpr uint32_t kPlayerFalls = actor::kOwnC;
 constexpr uint16_t kSwitchMarker = 0x343; // as Tooie's own switches
 constexpr uint16_t kPressAnimation = 0xD4;
 
@@ -72,13 +75,22 @@ Vector place_of(const Thing& thing) {
 
 enum SwitchState : uint32_t { kUp = 1, kGoingDown = 2, kDown = 3 };
 
+void press(Thing& thing) {
+    lair_sound(thing.game(), 0x90, 1.0F, place_of(thing));
+    thing.set_state(kGoingDown);
+}
+
 void update_switch(uint8_t* rdram, recomp_context* ctx) {
     Thing thing(rdram, ctx);
     thing.watch_for_buster(kBuster);
+    const bool struck = thing.buster_strikes(kPlayerHeight, kPlayerFalls, kSwitchReach,
+                                             kSwitchTop);
     const Switch& which = find(kSwitches, thing);
     const bool pressed = save().flag(kProgressFlags + which.flags[1]);
     if (thing.state() == kUp && pressed) {
         thing.set_state(kDown); // on an earlier visit
+    } else if (thing.state() == kUp && struck) {
+        press(thing);
     } else if (thing.state() == kDown && !pressed) {
         thing.set_state(kUp); // the highest water has gone down again
     } else if (thing.state() == kGoingDown && thing.animation_done()) {
@@ -94,8 +106,7 @@ void on_switch_message(uint8_t* rdram, recomp_context* ctx) {
     if (stood_on) {
         Thing thing(rdram, ctx);
         if (thing.state() == kUp && thing.buster_landed(kBuster)) {
-            lair_sound(thing.game(), 0x90, 1.0F, place_of(thing));
-            thing.set_state(kGoingDown);
+            press(thing); // if the strike itself was missed
         }
     }
     ctx->r2 = stood_on;

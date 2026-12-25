@@ -4,6 +4,7 @@
 
 #include "kazooie_actors.hpp"
 #include "kazooie_layout.hpp"
+#include "kazooie_objects/egg_kinds.hpp"
 #include "kazooie_objects/lair_progress.hpp"
 #include "kazooie_save.hpp"
 
@@ -80,6 +81,8 @@ extern "C" int tooie_kz_actor(uint8_t*, recomp_context* ctx) {
 extern "C" int tooie_kz_prop(uint8_t* rdram, recomp_context* ctx, int is_model) {
     const uint32_t number = MEM_HU(0, ctx->r4) >> 4;
     if (number < kKazooieProps) return 0;
-    ctx->r2 = prop_asset(number - kKazooieProps, is_model != 0);
+    const uint32_t kazooie = number - kKazooieProps;
+    const bool egg = is_model == 0 && kazooie == kBlueEggSprite - kFirstPropSprite;
+    ctx->r2 = egg && egg_picture() != 0 ? egg_picture() : prop_asset(kazooie, is_model != 0);
     return 1;
 }

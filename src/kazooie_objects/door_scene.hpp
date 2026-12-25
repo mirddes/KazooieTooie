@@ -28,11 +28,13 @@ void expect_door_scene(uint8_t* rdram, uint32_t picture);
 bool start_door_scene(uint8_t* rdram, uint32_t picture, bool& leaves_room);
 
 // The witch switches in the worlds: shows the Jiggy that the switch with this file
-// progress flag makes appear in the lair, and comes back. Nothing for the ones
-// without a scene yet.
+// progress flag makes appear in the lair, or what it opens there, and comes back.
+// With 0x9D it is the second of the eyes in Clanker's room, and the Jiggy is there.
 void start_switch_scene(uint8_t* rdram, uint32_t progress_flag);
 // The Jiggy isn't to be seen until the scene has begun to show its place.
 bool switch_scene_waits();
+// The scene shows its room now.
+bool switch_scene_shows();
 // The scene leaves a world only for a moment: it isn't a new visit.
 bool scene_keeps_level();
 

@@ -6,7 +6,9 @@
 
 #include "../kazooie_actors.hpp"
 #include "../kazooie_audio.hpp"
+#include "../kazooie_dialog.hpp"
 #include "collectables.hpp"
+#include "egg_kinds.hpp"
 #include "object_ids.hpp"
 
 // The blue eggs, red feathers and gold feathers that lie about in Kazooie's
@@ -29,11 +31,12 @@ struct Kind {
     uint32_t sparkle;
     int tune;         // Kazooie's enum comusic_e
     float touch_size; // how large the picture is, as func_80331D20 has it
+    uint32_t first_time; // file progress flag of its text
 };
 constexpr Kind kKinds[] = {
-    {0x6D7, 0x40, 3, 0x0C, 146.875F},
-    {0x580, 0x46, 4, 0x0B, 147.65625F},
-    {0x6D1, 0x47, 5, 0x14, 147.65625F},
+    {kBlueEggSprite, 0x40, 3, 0x0C, 146.875F, 0x5},
+    {0x580, 0x46, 4, 0x0B, 147.65625F, 0x6},
+    {0x6D1, 0x47, 5, 0x14, 147.65625F, 0x7},
 };
 
 // The player is a line from the feet up, this thick.
@@ -71,6 +74,7 @@ const Kind* kind_of(const Prop& prop) {
 }
 
 void init(uint8_t* rdram, recomp_context*) {
+    restart_egg_kinds();
     const auto items = g_items.find(current_kazooie_map(rdram));
     g_here = items == g_items.end() ? std::vector<Item>{} : items->second;
 }
@@ -115,6 +119,7 @@ bool touches(const Item& item, const float (&feet)[3]) {
 void update(uint8_t* rdram, recomp_context* ctx) {
     if (g_here.empty()) return;
     Game game(rdram, ctx);
+    update_egg_kinds(game);
     game.player_position(game.vector());
     float feet[3];
     for (int axis = 0; axis < 3; axis++) {
@@ -133,7 +138,9 @@ void update(uint8_t* rdram, recomp_context* ctx) {
                         item.position[2]);
         sparkle(game, game.vector(), kind.sparkle);
         play_tune(kind.tune, 32000);
-        game.call(kGiveItem, player, kind.item, 1);
+        game.call(kGiveItem, player,
+                  kind.sprite == kBlueEggSprite ? egg_item() : kind.item, 1);
+        say_first_time(game, rdram, kind.first_time);
         return; // the player can be given one thing in a frame
     }
 }

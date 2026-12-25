@@ -44,6 +44,7 @@ void register_circling_pad(); // with or without KT_LAIR_DOORS
 uint32_t register_lair_switches(const AssetFor& asset_for);
 uint32_t register_lair_movers(const AssetFor& asset_for);
 uint32_t register_lair_breakables(const AssetFor& asset_for);
+uint32_t register_lair_witch_doors(const AssetFor& asset_for);
 
 // Where the player lands when a cauldron throws them out.
 constexpr uint16_t kFirstCauldronLanding = 0x240;

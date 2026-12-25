@@ -5,11 +5,11 @@ counted across all worlds. Where Kazooie's parts are concerned, the rule is that
 behave as in the original game, except where that can't work inside Tooie.
 
 ## How far this version has been tested
-- **This version** was checked by unpacking it fresh, downloading everything and putting the hooks and patches in place. The result matches the development sources. It hasn't been compiled from this package yet. The same sources were compiled in the development copy, on Windows and Linux.
-- The development copy's Windows build was run with both ROMs by scripts, not played by a person. What that covered of the Kazooie start is [below](#the-kazooie-start-save-file-c).
+- **This version** hasn't been compiled from this package yet, and hasn't been compiled on Windows. `build.py --prepare`, run over an earlier version's folder, put the hooks and patches in place, and the result matches the development sources.
+- On Linux the development copy compiles and links, but wasn't run. The newest build seen to start on Windows is the one just before this version, and it was only followed to the file select.
 - The first published version (1204005) was downloaded from GitHub onto a Windows PC, compiled by following the README, and started with both ROMs. The title screen, the lair's lobby and all nine worlds loaded. Each ran for a few seconds with nobody playing, so this shows that they load, not that they can be finished.
 - The README's steps for installing the build tools haven't been tried on a PC without them.
-- **Nobody has played a build made from this package yet.** What the list below says about Kazooie's side comes from the code and from playing builds made from the development copy.
+- **Nobody has played a build made from this package yet.** What the list below says about Kazooie's side comes from the code and from playing earlier builds made from the development copy.
 - Nobody has played either game from start to finish in it.
 
 ## Works
@@ -21,35 +21,48 @@ behave as in the original game, except where that can't work inside Tooie.
 - Notes, Jiggies, Jinjos, honeycombs and Mumbo Tokens are saved, and counted on the pause screen.
 - Health upgrades from both games add up, in both games: Honey B's, Kazooie's honeycombs, and the double health picture in the lair. Up to 26. The totals and the honeycombs on screen were tested with set values, not yet by earning the upgrades in play.
 
-## The Kazooie start (save file C)
-A new file in C asks where to start. Files A and B always start in Tooie.
-The [README](README.md#starting-in-kazooie-use-save-file-c) explains the three choices.
+## New in this version, mostly untested
+Written from the decompilation and compiled. Unless it says otherwise, nobody has tried it in play.
+- Gruntilda's buttons (witch switches) in all nine worlds, with their camera scenes and what they open in the lair. Mumbo's Mountain's is older.
+- Treasure Trove Cove: Captain Blubber and his gold, the red X treasure hunt, Leaky and draining the sandcastle.
+- Eggs now count against Kazooie's enemies as in Kazooie. Before, blue eggs often did nothing.
+- Extra lives. Neither game's port counts lives, so they only play their tune and sparkle.
+- Clanker's Cavern's sawblades, flames that burn, dripping water, and steam off Gobi's Valley's hot sand.
+
+**Known faults**
+- Leaky ignored eggs in a test, and the cause wasn't found. Eggs that land beside him now count too, but that is untried. Until he works, the sandcastle can't be drained.
+- Banjo can get stuck in the flooded sandcastle. Swimming out worked from near its entrance, and wasn't shown from deep inside.
+- Bigbutt falls after three blue eggs, and the original's table says five.
+- Tooie has room for 200 objects in a map. The drips add to that in Clanker's Cavern and the lair.
+
+## Starting in Kazooie
+Any new file asks where to start. The [README](README.md#choosing-where-to-start) explains the four choices.
 
 **Seen working, in scripted runs on Windows with both ROMs**
 
-All but the last point were seen in earlier test builds than this version.
+All of this was seen in earlier builds than this version.
 
+- Going through the lair with "Kazooie Tooie Kazooie Moves": Tooie's opening plays, and the file saves and loads.
 - The question. After one press of Start in the opening, Banjo is in Kazooie's own Spiral Mountain, can walk, and can use a door.
 - The whole opening, with nothing pressed: seven scenes in a little over five minutes, and then Banjo can move in Spiral Mountain.
 - Saving and loading a file begun in Kazooie.
 - A new Tooie file in A still starts normally.
 - Bottles talking at one molehill in Mumbo's Mountain.
 - Kazooie's six Spiral Mountain honeycombs move to Tooie's Spiral Mountain if you didn't find them. One of the six was tried, and could be collected.
-- In this version, started from a jump straight into them: the opening's three scenes 0x7C, 0x86 and 0x89 run through, and Kazooie is whole in Banjo's house.
+- Started from a jump straight into them: the opening's three scenes 0x7C, 0x86 and 0x89 run through, and Kazooie is whole in Banjo's house.
 
 **Broken**
 - The third and fifth scenes never say that they are over. They end a second after their camera stops.
 - A test that put Bottles in the lair's lobby crashed on Linux. That hasn't been seen in play, or explained.
 
 **Unfinished**
-- "Kazooie, then Tooie" can't reach Tooie, because the last battle doesn't exist yet.
-- "Kazooie, Tooie open" has no way back from Tooie's Spiral Mountain to Kazooie's.
+- "Kazooie Tooie locked progression" can't reach Tooie, because the last battle doesn't exist yet.
 - Bottles doesn't comment on the first swim. The opening's colour tint isn't shown.
 - Kazooie's title sequences aren't started.
-- A few of Kazooie's placed objects aren't ported: purple sparkles in the opening, and two extra lives in Spiral Mountain, among others.
+- A few of Kazooie's placed objects aren't ported: purple sparkles in the opening, and others that aren't identified yet.
 
 **Written, but untried**
-- In this version: file C from the beginning, skipping the opening, and the skies of the cutscene rooms.
+- "Kazooie Tooie Tooie Moves", and the skies of the cutscene rooms.
 - Bottles' lessons in Spiral Mountain and skipping them, the Quarries, the rock and the bridge sign.
 - Bottles talking at his other nine molehills. All ten were seen in place.
 - The other five moved honeycombs, and changing between the two Spiral Mountains in play.
@@ -65,9 +78,8 @@ rough edges remain. This list was made by reading the code and comparing it with
 
 ### The short version
 Kazooie can't be finished yet. **(inferred)** Opening all nine worlds takes 69 Jiggies and the
-last door takes 25 more, so 94 of the 100 **(code)**. Only about 45 of the 100 look obtainable
-today, because the others are given by characters and puzzles that don't exist here yet.
-Counted in the order the worlds open, Jiggies should run out around Freezeezy Peak or Gobi's Valley.
+last door takes 25 more, so 94 of the 100 **(code)**. About 45 of the 100 looked obtainable
+before this version, and about ten more now have code that is untested. The rest can't be had, because the others are given by characters and puzzles that don't exist here yet.
 `KT_ALL_JIGGIES` is a test switch that hands out Jiggies to get past this.
 
 ### Blocks finishing the games
@@ -78,7 +90,7 @@ that simply lie in the level have code **(code)**. What is missing:
 | World | Jiggies with no code yet (code) | What has to be made |
 |---|---|---|
 | Mumbo's Mountain | none | Nothing known. All ten should be obtainable (inferred). |
-| Treasure Trove Cove | 4 | Sandcastle, the red X treasure hunt, Nipper, Captain Blubber. Leaky too. Lockup's is uncertain. |
+| Treasure Trove Cove | 2 | Nipper, and the sandcastle, which waits for Leaky to work. Sharkfood Island too. Lockup's is uncertain. |
 | Clanker's Cavern | 6 | Clanker himself: raising him, the bolt, the tooth, the rings, the two sawblade Jiggies. |
 | Bubblegloop Swamp | 9 | The two timed switches, the pink egg, Croctus, the huts, the flibbits' Jiggy, Tanktup, Tiptup's choir, Mr. Vile. |
 | Freezeezy Peak | 8 | Boggy's three, the snowman's buttons, the presents, the tree, Sir Slush's Jiggy, Wozza. |
@@ -88,19 +100,19 @@ that simply lie in the level have code **(code)**. What is missing:
 | Click Clock Wood | 5 | Eyrie, Nabnut, Gnawty, the Zubbas, the flower. The season switches too, though the seasons' doors probably stand open without them (inferred). |
 
 **Gruntilda's Lair**
-- Eight worlds' witch switches are missing. Only Mumbo's Mountain's is registered (code). The Jiggy that appears in the lair is ready for six worlds (code). For Bubblegloop Swamp, Freezeezy Peak and Gobi's Valley the lair's side still needs checking.
+- All nine worlds' witch switches and what they open in the lair have code (code). Eight of them are untested.
 - Furnace Fun: the room loads, the board game doesn't exist (code).
 - The last battle: the arena loads, the fight doesn't exist (code). The ending after it doesn't either.
 
 **Starting the game and learning moves**
-- Both exist now, and are being tried out in save file C. [What is broken and untried](#the-kazooie-start-save-file-c) is above.
+- Both exist now, and are being tried out. [What is broken and untried](#starting-in-kazooie) is above.
 
 **Tooie after Kazooie**
 - Tooie can be played as normal, and its own story isn't changed (inferred; its start was tested, not a whole game).
-- In a file begun with "Kazooie, then Tooie", beating Gruntilda is what opens Tooie (code). It can't happen until the last battle exists.
+- In a file begun with "Kazooie Tooie locked progression", beating Gruntilda is what opens Tooie (code). It can't happen until the last battle exists.
 
 ### A sensible order
-1. The witch switches: they use code that exists, and each gives a Jiggy in the lair.
+1. Trying out what is new in this version, Leaky first.
 2. Trying out Bottles' lessons.
 3. The worlds, in the order the lair opens them. Each can be a separate contribution.
 4. Furnace Fun, the last battle, then the ending.

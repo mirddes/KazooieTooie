@@ -108,6 +108,10 @@ constexpr uint8_t kPropSolidBit = 0x8;
 constexpr uint32_t kMarkerKind = 0x24;
 
 constexpr uint16_t kHurtingMarker = 0x15A; // a land enemy of Tooie's
+// The hand in Tooie's lava. It hurts whoever touches it, attacking or not, and only
+// Wonderwing stops that. Eggs do nothing to it. (Tooie's table: glhittableDll, row 130.)
+constexpr uint16_t kAlwaysHurtingMarker = 0x109;
+constexpr uint16_t kFragileMarker = 0x2A;  // anything beats it at once
 constexpr uint16_t kNoModel = 0xFFFF;
 constexpr uint32_t kKazooieHoneycomb = 0x50;
 // Tooie's honeycombs: the usual one, the one that gives a random amount and the
@@ -164,6 +168,11 @@ struct Ended {
 };
 std::vector<Ended> g_ended;
 bool g_talking = false; // one of these objects says what is on the screen
+
+bool logged() { // for tests
+    static const bool on = std::getenv("KT_SCENE_LOG") != nullptr;
+    return on;
+}
 
 gpr guest(uint32_t address) { return static_cast<int32_t>(address); }
 uint32_t word_of(gpr value) { return static_cast<uint32_t>(value); }
@@ -421,7 +430,11 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
         const int number = MEM_W(actor::kNumber, actor);
         for (uint32_t i = 0; i < 3; i++) MEM_B(actor::kHealth + i, actor) = 99;
         int hitbox = kt_player_hitbox(static_cast<uint32_t>(MEM_W(actor::kMarker, actor)));
-        if (message != kTouched && hitbox == 0) hitbox = -1;
+        // What did it. The player's own marker has no kind; everything else that
+        // hits is an egg or what comes out of one.
+        const auto by = static_cast<uint32_t>(ctx->r6);
+        const bool egg = by >= 0x80000000U && MEM_HU(kMarkerKind, guest(by)) >> 6 != 0;
+        if (message != kTouched && (egg || hitbox == 0)) hitbox = -1;
         kz_contact(number, message == kTouched ? KZ_TOUCHED : KZ_HIT, hitbox);
     }
     ctx->r2 = ours;
@@ -653,6 +666,10 @@ void update_enemies(uint8_t* rdram, recomp_context* ctx) {
     if (stopped && !alive.empty()) return;
     g_ran = false;
     for (const Ended& ended : std::exchange(g_ended, {})) {
+        if (logged()) {
+            std::fprintf(stderr, "[talk] 0x%X %s %d\n", ended.text,
+                         ended.over ? "ended, answer" : "point", ended.answer);
+        }
         if (ended.over) kz_talk_ended(ended.token, ended.text, ended.answer);
         else kz_talk_trigger(ended.token, ended.text, ended.answer);
     }
@@ -845,6 +862,7 @@ int kt_say(int text, int mask, const float* position, uint32_t marker, int token
     };
     Game game(g_rdram, g_ctx);
     const bool started = start_conversation(game, g_rdram, talk);
+    if (logged()) std::fprintf(stderr, "[talk] 0x%X %s\n", text, started ? "starts" : "refused");
     g_talking |= started && marker != 0;
     return started;
 }
@@ -864,12 +882,18 @@ void kt_text_speed(int letters, int pause, int end_pause) {
 
 int kt_sound_goes_on(int kazooie_sound) { return sound_goes_on(kazooie_sound); }
 int kt_music_marker(int marker) { return music_marker(marker); }
+void kt_log_wait(uint32_t kazooie_id, int marker, int begins, float seconds) {
+    if (!logged()) return;
+    std::fprintf(stderr, "[wait] object 0x%X, music marker 0x%X, %s %.1f s\n", kazooie_id,
+                 marker, begins != 0 ? "asked for" : "given up", seconds);
+}
 void kt_music_channels(int mask, float seconds) { room_channels(mask, seconds); }
 void kt_quiet_music(int quiet, int step) { quiet_music(quiet != 0, step); }
 
 void kt_hold_player(int held) {
     if (!player_here()) return;
     Game game(g_rdram, g_ctx);
+    if (logged()) std::fprintf(stderr, "[talk] player %s\n", held != 0 ? "held" : "free");
     if (held != 0) hold_player(game);
     else release_player(game);
 }
@@ -970,8 +994,9 @@ void kt_show(uint32_t marker, const KtObject* object) {
     const uint8_t others = MEM_BU(kPropSolidByte, prop) & ~kPropSolidBit;
     MEM_B(kPropSolidByte, prop) =
         static_cast<int8_t>(others | (object->solid ? kPropSolidBit : 0));
-    const uint32_t kind =
-        object->touches == KT_TOUCH_HURTS ? kHurtingMarker : kPlainMarker;
+    const uint32_t kind = object->touches == KT_TOUCH_ALWAYS_HURTS ? kAlwaysHurtingMarker
+                          : object->touches == KT_TOUCH_HURTS      ? kHurtingMarker
+                                                                   : kPlainMarker;
     MEM_H(kMarkerKind, at) =
         static_cast<int16_t>(kind << 6 | (MEM_HU(kMarkerKind, at) & 0x3F));
 
@@ -1089,4 +1114,18 @@ extern "C" void tooie_kz_honeycomb(uint8_t* rdram, recomp_context* ctx) {
     if (current_kazooie_map(rdram) == 0) return;
     const auto chosen = static_cast<int32_t>(ctx->r2);
     if (chosen == kRandomHoneycomb || chosen == kSkillHoneycomb) ctx->r2 = kHoneycomb;
+}
+
+// At the entry of glhittableDll_entrypoint_1, where an egg or an explosion (its
+// marker is in a0) has met something (a1). Tooie looks up how much that hurts by
+// the other's kind. A blue egg takes a third of a land enemy's health, which our
+// enemies get back every frame, and nothing at all from a plain object. Kazooie's
+// code counts the hits itself and has to hear of each one, so until kt_show gives
+// it its own kind back, the enemy is one that every hit beats.
+extern "C" void tooie_kz_egg_hit(uint8_t* rdram, recomp_context* ctx) {
+    const auto target = static_cast<uint32_t>(ctx->r5);
+    if (kz_takes_eggs(target) == 0) return;
+    const gpr at = guest(target);
+    MEM_H(kMarkerKind, at) =
+        static_cast<int16_t>(kFragileMarker << 6 | (MEM_HU(kMarkerKind, at) & 0x3F));
 }

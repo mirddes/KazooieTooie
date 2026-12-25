@@ -179,6 +179,10 @@ public:
     // The moment it lands, while kStoodOn only comes once it is over. Call this
     // in every update, with two more words of the object's own.
     bool buster_lands(uint32_t height_word, uint32_t falling_word);
+    // The same, but only on this: within `reach` of its middle and at least `above`
+    // over where it stands, so not on the ground beside it.
+    bool buster_strikes(uint32_t height_word, uint32_t falling_word, float reach,
+                        float above);
     Attack player_attack(); // as it counts against this object
 
     // Where a line first meets the map, if it does. Objects are not part of it.

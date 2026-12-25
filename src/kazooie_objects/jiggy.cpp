@@ -120,7 +120,8 @@ void register_jiggy() {
     def.shadow_scale = 0.9F;
     def.flags_24 = 0x00200004; // these three as for Tooie's own Jiggy
     def.function_2c = 0x80108ED0U;
-    def.flags_3c = 0x88007004;
+    // Without Tooie's 0x2000, as in kUsualFlags: some of Kazooie's move.
+    def.flags_3c = 0x88005004;
     def.on_message = on_message;
     register_actor(def);
 }

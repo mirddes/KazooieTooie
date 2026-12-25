@@ -154,6 +154,7 @@ struct State {
     std::vector<std::vector<uint8_t>> songs;
 
     uint8_t map = 0;
+    float outside = 0.0f; // seconds since it was last one of Kazooie's
     Layers asked; // by the room's own code
     bool started = false;
     double waited = 0.0;
@@ -404,6 +405,8 @@ void start_slot(int slot, int track, float volume, uint16_t mask = 0xFFFF) {
     tune = Tune{};
     tune.track = track;
     tune.volume = tune.target = volume;
+    static const bool logged = std::getenv("KT_SCENE_LOG") != nullptr; // for tests
+    if (logged) std::fprintf(stderr, "[song] track 0x%02X starts in slot %d\n", track, slot);
     g.synth->song_start(slot, g.songs[track], loudness(tune), mask);
 }
 
@@ -573,6 +576,10 @@ void update_audio(uint8_t* rdram) {
     clear_finished(rdram);
 
     const uint8_t map = kazooie_map(MEM_HU(0, at(kCurrentMap)));
+    // Between two rooms the map can be none of Kazooie's for a moment. The music of
+    // his cutscenes goes on through all their rooms, and they wait for its beats.
+    g.outside = map == 0 ? g.outside + dt : 0.0f;
+    if (map == 0 && g.map != 0 && g.outside < 0.5f) return;
     if (map != g.map) {
         const RoomMusic* next = map ? room_music_of(map) : nullptr;
         const bool same = next != nullptr && next->carries_on && !g.room_replaced &&

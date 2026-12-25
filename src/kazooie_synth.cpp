@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <utility>
@@ -450,7 +452,15 @@ void Synth::song_event(int slot, int which) {
                 case 0x7E: song.channels[two & 15].on = false; break;
                 case 0x7F: song.channels[two & 15].on = true; break;
                 default:
-                    if (one >= 0x6A && one <= 0x77) song.markers[one - 0x6A] = true;
+                    if (one >= 0x6A && one <= 0x77) {
+                        song.markers[one - 0x6A] = true;
+                        static const bool logged =
+                            std::getenv("KT_SCENE_LOG") != nullptr; // for tests
+                        if (logged) {
+                            std::fprintf(stderr, "[song] slot %d marker 0x%X at %.1f s\n",
+                                         slot, one, song.played_us / 1e6);
+                        }
+                    }
                 }
             } else if (kind == 0xC0) {
                 if (one < music_.instruments.size()) {
@@ -495,12 +505,14 @@ void Synth::run_song(int slot, double us) {
             (static_cast<double>(song.tracks[soonest].next) - song.ticks) *
             song.us_per_tick;
         if (wait > us) {
+            song.played_us += us;
             song.ticks += us / song.us_per_tick;
             return;
         }
         if (wait > 0.0) {
             song.ticks = static_cast<double>(song.tracks[soonest].next);
             us -= wait;
+            song.played_us += wait;
         }
         song_event(slot, soonest);
     }
