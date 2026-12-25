@@ -47,9 +47,9 @@ ROM. You need your own copies of both games:
 ## Made with Claude
 
 Claude, Anthropic's AI, wrote much of this project's own code, its documentation and its
-commit notes. mirddes directs the project, makes the decisions and tests it by playing. The
-enemy code in `src/kazooie_enemies/decomp/` isn't Claude's: it is copied from the
-decompilation credited above, with small changes. Expect mistakes, and please report them.
+commit notes. The enemy code in `src/kazooie_enemies/decomp/` isn't Claude's: it is copied
+from the decompilation credited above, with small changes. Expect mistakes, and please
+report them.
 
 ## Build it
 
