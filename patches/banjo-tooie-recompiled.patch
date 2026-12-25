@@ -1,0 +1,862 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 51065c7454188b6ca53be01e29a4e4888059ef6c..b26a2e44574ead2dfb40749f62aef130e405157a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -102,6 +102,7 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
+ 
+ # --- Main executable --------------------------------------------------------
+ add_executable(BanjoTooieRecompiled)
++set_target_properties(BanjoTooieRecompiled PROPERTIES OUTPUT_NAME KazooieTooie)
+ 
+ set(SOURCES
+     ${CMAKE_SOURCE_DIR}/src/cutscene_skip.cpp
+@@ -114,6 +115,72 @@ set(SOURCES
+     ${CMAKE_SOURCE_DIR}/src/breegull_trace.cpp
+     ${CMAKE_SOURCE_DIR}/src/breegull_config.cpp
+     ${CMAKE_SOURCE_DIR}/src/register_overlays.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_actors.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_audio.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_camera.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_dialog.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_forms/form_hooks.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_forms/form_moves.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_hooks.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_import.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_layout.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_mm.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_models.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_mumbo/magic_places.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_enemies/port/bridge.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_mumbo/mumbo.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_notes.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/bigbutt.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/brentilda.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/carried_object.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/character.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/chimpy.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/collectable_places.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/collectables.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/conga.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/cove_buildings.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/empty_honeycomb.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/game_call.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/grublin.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/grunty_taunts.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jiggy.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jigsaw_picture.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jinjo.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/juju.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/kazooie_sprite.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_characters.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_cheato.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_game.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/cauldron.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/door_scene.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_breakables.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_switches.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_water.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_progress.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/level_sign.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/level_stats.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/pickup_counters.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/counter_pictures.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_health.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/loose_items.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mud_hut.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mumbo_token.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/music_note.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/note_door.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/object_tools.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/orange_pad.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/pads.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/switches.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/world_door.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/world_exit.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_pause.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_progress.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_rooms.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_save.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_synth.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_text.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_voices.cpp
+     ${CMAKE_SOURCE_DIR}/src/rom_decompression.cpp
+     ${CMAKE_SOURCE_DIR}/src/test_harness.cpp
+     ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
+@@ -298,7 +365,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
+ set(RECOMP_FRONTEND_RT64_PATH ${RT64_DIR})
+ add_subdirectory(${RECOMPFRONTEND_DIR} ${CMAKE_BINARY_DIR}/RecompFrontend)
+ 
++add_subdirectory(${CMAKE_SOURCE_DIR}/src/kazooie_enemies)
+ target_link_libraries(BanjoTooieRecompiled PRIVATE
++    kazooie_enemies
+     RecompiledFuncs
+     recompui
+     recompinput
+diff --git a/banjotooie.us.toml b/banjotooie.us.toml
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4aca827a715424e7687f7b4bd1068ca5887cded9 100644
+--- a/banjotooie.us.toml
++++ b/banjotooie.us.toml
+@@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
+ [[patches.hook]]
+ func = "func_800DA3B8"
+ before_vram = 0x800DA3B8
+-text = "tooie_flag_write(rdram, ctx);"
++text = "if (tooie_kz_flag_set(rdram, ctx)) return; tooie_flag_write(rdram, ctx);"
+ 
+ # func_80098BA8 is the verified player draw wrapper, so its entry and exit
+ # bracket exactly the draws belonging to one player. The identity comes from
+@@ -732,3 +732,527 @@ func = "sumole_entrypoint_16"
+ before_vram = 0x80801AA0
+ text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
+ 
++# Kazooie's progress and objects (src/kazooie_hooks.cpp). After changing these, run
++# tools/insert_hooks.py.
++[[patches.hook]]
++func = "func_800DA298"
++before_vram = 0x800DA298
++text = "if (tooie_kz_flag_get(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800DA564"
++before_vram = 0x800DA564
++text = "if (tooie_kz_flag_get_bits(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800DA7A8"
++before_vram = 0x800DA7A8
++text = "if (tooie_kz_flag_set_bits(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800DA0B4"
++before_vram = 0x800DA0B4
++text = "tooie_kz_new_game();"
++
++[[patches.hook]] # $s3 is the finished save block; its checksum comes next
++func = "glgamedata_entrypoint_1"
++before_vram = 0x808001BC
++text = "tooie_kz_save(rdram, ctx->r19);"
++
++[[patches.hook]] # $s1 is the save block Tooie has just read
++func = "glgamedata_entrypoint_2"
++before_vram = 0x808002B8
++text = "tooie_kz_load(rdram, ctx->r17);"
++
++[[patches.hook]]
++func = "gemarkersDll_entrypoint_0"
++before_vram = 0x80800000
++text = "if (tooie_kz_actor(rdram, ctx)) return;"
++
++[[patches.instruction]] # room for 33 reference points instead of 23
++func = "func_800DBFF8"
++vram = 0x800DC004 # addiu $a0, $zero, 0x118
++value = 0x24040190 # addiu $a0, $zero, 0x190
++
++[[patches.instruction]]
++func = "func_800DBEB0"
++vram = 0x800DBEC0 # addiu $s1, $a0, 0x118
++value = 0x24910190 # addiu $s1, $a0, 0x190
++
++[[patches.instruction]] # twice the room for each frame's drawing commands
++func = "func_8001A3A0"
++vram = 0x8001A3BC # addiu $a0, $zero, 0x76C0
++value = 0x3404ED80 # ori $a0, $zero, 0xED80
++
++[[patches.instruction]]
++func = "func_8001A3A0"
++vram = 0x8001A3CC
++value = 0x3404ED80
++
++# Kazooie's music and sounds (src/kazooie_audio.cpp). Add to banjotooie.us.toml.
++
++# Tooie has picked the map's own theme: Kazooie's rooms get none.
++[[patches.hook]]
++func = "func_800FE740"
++before_vram = 0x800FE794
++text = "tooie_kazooie_theme(rdram, ctx);"
++
++# r2 is where the player is in the water, asked once a frame.
++[[patches.hook]]
++func = "func_800FDC58"
++before_vram = 0x800FDCD4
++text = "tooie_kazooie_water(rdram, ctx);"
++
++# Tooie's sound functions, for sound numbers from 0x5000 up.
++[[patches.hook]]
++func = "func_800C42E0"
++before_vram = 0x800C42E0
++text = "if (tooie_kazooie_sound_loops(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800DC3D4"
++before_vram = 0x800DC3D4
++text = "if (tooie_kazooie_sound_start(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800DC42C"
++before_vram = 0x800DC42C
++text = "if (tooie_kazooie_sound_change(rdram, ctx, 0)) return;"
++
++[[patches.hook]]
++func = "func_800DC454"
++before_vram = 0x800DC454
++text = "if (tooie_kazooie_sound_change(rdram, ctx, 1)) return;"
++
++[[patches.hook]]
++func = "func_800DC48C"
++before_vram = 0x800DC48C
++text = "if (tooie_kazooie_sound_change(rdram, ctx, 2)) return;"
++
++[[patches.hook]]
++func = "func_800DC4B0"
++before_vram = 0x800DC4B0
++text = "if (tooie_kazooie_sound_change(rdram, ctx, 3)) return;"
++
++[[patches.hook]]
++func = "func_800DC4D4"
++before_vram = 0x800DC4D4
++text = "if (tooie_kazooie_sound_stop(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800DC508"
++before_vram = 0x800DC508
++text = "if (tooie_kazooie_sound_state(rdram, ctx)) return;"
++
++# Kazooie's transformations (src/kazooie_forms/form_hooks.cpp)
++# The player's states
++[[patches.hook]]
++func = "func_8009CA70"
++before_vram = 0x8009CA70
++text = "if (tooie_kz_form_state(rdram, ctx, 4)) return;"
++
++[[patches.hook]]
++func = "func_8009CAAC"
++before_vram = 0x8009CAAC
++text = "if (tooie_kz_form_state(rdram, ctx, 0)) return;"
++
++[[patches.hook]]
++func = "func_8009CAF8"
++before_vram = 0x8009CAF8
++text = "if (tooie_kz_form_state(rdram, ctx, 1)) return;"
++
++[[patches.hook]]
++func = "func_8009CB90"
++before_vram = 0x8009CB90
++text = "if (tooie_kz_form_state(rdram, ctx, 2)) return;"
++
++[[patches.hook]]
++func = "func_8009CB44"
++before_vram = 0x8009CB44
++text = "if (tooie_kz_form_state(rdram, ctx, 3)) return;"
++
++[[patches.hook]]
++func = "func_8009CBDC"
++before_vram = 0x8009CBDC
++text = "if (tooie_kz_form_state(rdram, ctx, 5)) return;"
++
++# The player's model, size and health
++[[patches.hook]]
++func = "bapreload_entrypoint_0"
++before_vram = 0x808000FC
++text = "if (tooie_kz_form_model(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "bapreload_entrypoint_1"
++before_vram = 0x808001C8
++text = "if (tooie_kz_form_shadow_model(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800A3148"
++before_vram = 0x800A3148
++text = "if (tooie_kz_form_size(rdram, ctx, 3)) return;"
++
++[[patches.hook]]
++func = "func_800A3200"
++before_vram = 0x800A3200
++text = "if (tooie_kz_form_size(rdram, ctx, 2)) return;"
++
++[[patches.hook]]
++func = "func_800A3048"
++before_vram = 0x800A3048
++text = "if (tooie_kz_form_size(rdram, ctx, 0)) return;"
++
++[[patches.hook]]
++func = "func_800D4DD0"
++before_vram = 0x800D4DD0
++text = "tooie_kz_form_health(ctx);"
++
++[[patches.hook]]
++func = "func_800D5034"
++before_vram = 0x800D5034
++text = "if (tooie_kz_form_health_moves(ctx)) return;"
++
++# Which state and animation each form uses
++[[patches.hook]]
++func = "func_80800000_badata"
++before_vram = 0x80800000
++text = "if (tooie_kz_form_data(rdram, ctx, -1)) return;"
++
++[[patches.hook]]
++func = "func_80800388_badata"
++before_vram = 0x80800388
++text = "if (tooie_kz_form_data(rdram, ctx, -1)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_0"
++before_vram = 0x808006F8
++text = "if (tooie_kz_form_data(rdram, ctx, 0)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_1"
++before_vram = 0x80800728
++text = "if (tooie_kz_form_data(rdram, ctx, 1)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_2"
++before_vram = 0x80800758
++text = "if (tooie_kz_form_data(rdram, ctx, 2)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_3"
++before_vram = 0x80800788
++text = "if (tooie_kz_form_data(rdram, ctx, 3)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_4"
++before_vram = 0x808007B8
++text = "if (tooie_kz_form_data(rdram, ctx, 4)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_5"
++before_vram = 0x808007E8
++text = "if (tooie_kz_form_data(rdram, ctx, 5)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_6"
++before_vram = 0x80800818
++text = "if (tooie_kz_form_data(rdram, ctx, 6)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_7"
++before_vram = 0x80800880
++text = "if (tooie_kz_form_data(rdram, ctx, 7)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_8"
++before_vram = 0x808008B0
++text = "if (tooie_kz_form_data(rdram, ctx, 8)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_9"
++before_vram = 0x80800914
++text = "if (tooie_kz_form_data(rdram, ctx, 9)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_10"
++before_vram = 0x80800944
++text = "if (tooie_kz_form_data(rdram, ctx, 10)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_11"
++before_vram = 0x80800974
++text = "if (tooie_kz_form_data(rdram, ctx, 11)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_12"
++before_vram = 0x808009A4
++text = "if (tooie_kz_form_data(rdram, ctx, 12)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_13"
++before_vram = 0x808009F8
++text = "if (tooie_kz_form_data(rdram, ctx, 13)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_20"
++before_vram = 0x80800C28
++text = "if (tooie_kz_form_data(rdram, ctx, 20)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_21"
++before_vram = 0x80800CA8
++text = "if (tooie_kz_form_data(rdram, ctx, 21)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_22"
++before_vram = 0x80800CD4
++text = "if (tooie_kz_form_data(rdram, ctx, 22)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_23"
++before_vram = 0x80800D00
++text = "if (tooie_kz_form_data(rdram, ctx, 23)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_24"
++before_vram = 0x80800D2C
++text = "if (tooie_kz_form_data(rdram, ctx, 24)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_25"
++before_vram = 0x80800D58
++text = "if (tooie_kz_form_data(rdram, ctx, 25)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_26"
++before_vram = 0x80800D84
++text = "if (tooie_kz_form_data(rdram, ctx, 26)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_27"
++before_vram = 0x80800DB8
++text = "if (tooie_kz_form_data(rdram, ctx, 27)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_29"
++before_vram = 0x80800E18
++text = "if (tooie_kz_form_data(rdram, ctx, 29)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_31"
++before_vram = 0x80800E9C
++text = "if (tooie_kz_form_data(rdram, ctx, 31)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_32"
++before_vram = 0x80800EC8
++text = "if (tooie_kz_form_data(rdram, ctx, 32)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_34"
++before_vram = 0x80800F5C
++text = "if (tooie_kz_form_data(rdram, ctx, 34)) return;"
++
++[[patches.hook]]
++func = "badata_entrypoint_35"
++before_vram = 0x80800F88
++text = "if (tooie_kz_form_data(rdram, ctx, 35)) return;"
++
++# Kazooie's conversations (src/kazooie_dialog.cpp)
++[[patches.hook]]
++func = "gldialog_entrypoint_4"
++before_vram = 0x80800050
++text = "if (tooie_kz_text_load(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "gldialog_entrypoint_5"
++before_vram = 0x808000D0
++text = "if (tooie_kz_text_free(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_0"
++before_vram = 0x80800000
++text = "if (tooie_kz_portrait(rdram, ctx, 0)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_1"
++before_vram = 0x80800258
++text = "if (tooie_kz_portrait(rdram, ctx, 1)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_2"
++before_vram = 0x80800274
++text = "if (tooie_kz_portrait(rdram, ctx, 2)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_3"
++before_vram = 0x808002A0
++text = "if (tooie_kz_portrait(rdram, ctx, 3)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_4"
++before_vram = 0x808002BC
++text = "if (tooie_kz_portrait(rdram, ctx, 4)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_5"
++before_vram = 0x80800310
++text = "if (tooie_kz_portrait(rdram, ctx, 5)) return;"
++
++[[patches.hook]]
++func = "gczoomboxdata_entrypoint_6"
++before_vram = 0x80800378
++text = "if (tooie_kz_portrait(rdram, ctx, 6)) return;"
++
++# Keeps the camera inside Kazooie's rooms (src/kazooie_camera.cpp)
++[[patches.hook]]
++func = "func_8011329C"
++before_vram = 0x8011329C
++text = "tooie_kz_camera(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_80090C34"
++before_vram = 0x80090D64
++text = "if (tooie_kz_leaves_region(rdram, ctx)) goto L_80090DEC;"
++
++[[patches.hook]]
++func = "func_80110588"
++before_vram = 0x8011065C
++text = "tooie_kz_camera_shown(rdram, ctx);"
++
++# Cheato's page count, only near him (src/kazooie_objects/lair_cheato.cpp)
++[[patches.hook]]
++func = "func_80800068_chcheato"
++before_vram = 0x808000A8
++text = "if (tooie_kz_far_from_cheato(rdram, ctx)) goto after_3;"
++
++# Kazooie's choice of which parts of a room to show (src/kazooie_rooms.cpp)
++[[patches.hook]]
++func = "func_800BF774"
++before_vram = 0x800BF7C8
++text = "tooie_kz_room(rdram, ctx);"
++
++# The scene of a world's door opening, and the lair's water (src/kazooie_objects/door_scene.cpp)
++[[patches.hook]]
++func = "func_8010FE14"
++before_vram = 0x8010FE14
++text = "tooie_kz_view(rdram, ctx);"
++
++# Room for all 200 objects from the start in Kazooie's maps (src/kazooie_objects/music_note.cpp)
++[[patches.hook]]
++func = "func_800B2D70"
++before_vram = 0x800B2D70
++text = "tooie_kz_object_room(rdram, ctx);"
++
++# A shadow is an object too, and the game crashes when there are 200 (src/kazooie_objects/music_note.cpp)
++[[patches.hook]]
++func = "chbadshad_entrypoint_4"
++before_vram = 0x80800590
++text = "if (tooie_kz_no_shadow(rdram, ctx)) return;"
++
++# Kazooie's maps are past the end of the table of kept maps (src/kazooie_camera.cpp)
++[[patches.hook]]
++func = "cosectionstor_entrypoint_3"
++before_vram = 0x808000F0
++text = "tooie_kz_kept_map(rdram, ctx);"
++
++[[patches.hook]]
++func = "cosectionstor_entrypoint_4"
++before_vram = 0x808001A8
++text = "tooie_kz_kept_map(rdram, ctx);"
++
++# Kazooie's skies (src/kazooie_rooms.cpp)
++[[patches.hook]]
++func = "func_80800000_gcskyDll"
++before_vram = 0x80800000
++text = "if (tooie_kz_sky(rdram, ctx)) return;"
++
++# Tooie's special honeycombs in Kazooie's maps (src/kazooie_enemies/port/bridge.cpp)
++[[patches.hook]]
++func = "func_80800078_chbounce"
++before_vram = 0x80800180
++text = "tooie_kz_honeycomb(rdram, ctx);"
++
++# Kazooie's trees, grass and other scenery (src/kazooie_hooks.cpp)
++[[patches.hook]]
++func = "gsproplookup_entrypoint_0"
++before_vram = 0x80800000
++text = "if (tooie_kz_prop(rdram, ctx, 1)) return;"
++
++[[patches.hook]]
++func = "gsproplookup_entrypoint_1"
++before_vram = 0x8080001C
++text = "if (tooie_kz_prop(rdram, ctx, 0)) return;"
++
++# Kazooie's levels in the pause menu, and the time spent in them (src/kazooie_pause.cpp)
++[[patches.hook]]
++func = "gcnewpause_entrypoint_0"
++before_vram = 0x80800010
++text = "tooie_kz_pause_room(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_80801718_gcnewpause"
++before_vram = 0x80801718
++text = "if (tooie_kz_pause_next(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_80801718_gcnewpause"
++before_vram = 0x808017BC
++text = "tooie_kz_pause_last(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_808011BC_gcnewpause"
++before_vram = 0x808011BC
++text = "if (tooie_kz_pause_first(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_80800F2C_gcnewpause"
++before_vram = 0x80800F2C
++text = "if (tooie_kz_pause_page(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_808012CC_gcnewpause"
++before_vram = 0x80801310
++text = "tooie_kz_pause_title(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_80800E10_gcnewpause"
++before_vram = 0x80800E58
++text = "tooie_kz_pause_count(rdram, ctx, 1);"
++
++[[patches.hook]]
++func = "func_80800E10_gcnewpause"
++before_vram = 0x80800E70
++text = "tooie_kz_pause_count(rdram, ctx, 6);"
++
++[[patches.hook]]
++func = "func_800DAE9C"
++before_vram = 0x800DAEEC
++text = "tooie_kz_play_time(rdram, ctx);"
++
++# Kazooie's Jinjo faces and honeycomb ring (src/kazooie_objects/counter_pictures.cpp)
++[[patches.hook]]
++func = "func_800A73F4"
++before_vram = 0x800A7504
++text = "tooie_kz_counters(rdram, ctx);"
++
++# Both games' health upgrades together (src/kazooie_objects/extra_health.cpp)
++[[patches.hook]]
++func = "func_800D517C"
++before_vram = 0x800D51E4
++text = "tooie_kz_most_health(rdram, ctx);"
++
++[[patches.hook]]
++func = "sccustom_banjo_entrypoint_0"
++before_vram = 0x80800084
++text = "tooie_kz_health_row(rdram, ctx);"
++
++[[patches.hook]]
++func = "sccustom_banjo_entrypoint_0"
++before_vram = 0x808001C0
++text = "tooie_kz_health_picture(rdram, ctx);"
++
++[[patches.hook]]
++func = "sccustom_banjo_entrypoint_2"
++before_vram = 0x80800400
++text = "tooie_kz_health_length(rdram, ctx);"
+diff --git a/include/tooie_recomp.h b/include/tooie_recomp.h
+index f31249a3398fce0f864f477b7efc1643e52f3648..cc6ac1d89fe4b671908cf3092e193619df57c81e 100644
+--- a/include/tooie_recomp.h
++++ b/include/tooie_recomp.h
+@@ -10,6 +10,11 @@
+ #include "recomp.h"
+ #include "tooie_camera_options.h"
+ #include "tooie_breegull_controls.h"
++#include "tooie_kazooie.h"
++#include "tooie_kazooie_audio.h"
++#include "tooie_kazooie_dialog.h"
++#include "tooie_kazooie_forms.h"
++#include "tooie_kazooie_lair.h"
+ 
+ #ifdef __cplusplus
+ extern "C" {
+diff --git a/src/breegull_trace.cpp b/src/breegull_trace.cpp
+index 524cc074a9a19b2ca17ab3790c34ef7d29770672..8906f369fdf40c1f9130fab4d006fe8112aebcf2 100644
+--- a/src/breegull_trace.cpp
++++ b/src/breegull_trace.cpp
+@@ -264,10 +264,10 @@ void trace_hotkey(SDL_Window* window) {
+     const bool notify_error = s.error_notification &&
+         clock_t::now() - s.stopped < std::chrono::seconds(4);
+     // Keep the title text as a fallback on non-Windows platforms.
+-    if (live) SDL_SetWindowTitle(window, "Banjo-Tooie: Recompiled [REC F9 to stop]");
+-    else if (notify_saved) SDL_SetWindowTitle(window, "Banjo-Tooie: Recompiled [Input trace saved]");
+-    else if (notify_error) SDL_SetWindowTitle(window, "Banjo-Tooie: Recompiled [Input trace FAILED]");
+-    else SDL_SetWindowTitle(window, "Banjo-Tooie: Recompiled");
++    if (live) SDL_SetWindowTitle(window, "KazooieTooie [REC F9 to stop]");
++    else if (notify_saved) SDL_SetWindowTitle(window, "KazooieTooie [Input trace saved]");
++    else if (notify_error) SDL_SetWindowTitle(window, "KazooieTooie [Input trace FAILED]");
++    else SDL_SetWindowTitle(window, "KazooieTooie");
+ #ifdef _WIN32
+     update_recording_notice(window, live ? 1 : notify_saved ? 2 : notify_error ? 3 : 0);
+ #endif
+diff --git a/src/main.cpp b/src/main.cpp
+index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f58d99ec0a 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -54,11 +54,13 @@
+ #include "recompinput/players.h"
+ 
+ #include "librecomp/game.hpp"
++#include "kazooie_audio.hpp"
+ #include "librecomp/mods.hpp"
+ #include "librecomp/rsp.hpp"
+ 
+ #include "funcs.h"
+ #include "register_overlays.hpp"
++#include "kazooie_import.hpp"
+ #include "rom_decompression.hpp"
+ #include "tooie_visibility.hpp"
+ #include "tooie_camera_settings.hpp"
+@@ -139,7 +141,7 @@ ultramodern::renderer::WindowHandle create_window(
+         }
+     }
+ 
+-    window = SDL_CreateWindow("Banjo-Tooie: Recompiled",
++    window = SDL_CreateWindow("KazooieTooie",
+                               window_x, window_y,
+                               1600, 900, flags);
+     if (window == nullptr) {
+@@ -302,7 +304,7 @@ void update_debug_coords() {
+         if (tooie_get_latest_repro(&s)) {
+             char title_buf[256];
+             std::snprintf(title_buf, sizeof(title_buf),
+-                          "Banjo-Tooie: Recompiled | Map: 0x%03X | Pos: %.1f, %.1f, %.1f | Yaw: %.1f° | Cam: %.1f, %.1f, %.1f | CamRot: %.1f°, %.1f° | FOV: %.1f°",
++                          "KazooieTooie | Map: 0x%03X | Pos: %.1f, %.1f, %.1f | Yaw: %.1f° | Cam: %.1f, %.1f, %.1f | CamRot: %.1f°, %.1f° | FOV: %.1f°",
+                           s.map, s.player_x, s.player_y, s.player_z, s.player_yaw,
+                           s.cam_x, s.cam_y, s.cam_z, s.cam_yaw, s.cam_pitch, s.cam_fov);
+             if (last_title != title_buf) {
+@@ -329,7 +331,7 @@ void update_debug_coords() {
+     }
+     else {
+         if (!last_title.empty()) {
+-            SDL_SetWindowTitle(window, "Banjo-Tooie: Recompiled");
++            SDL_SetWindowTitle(window, "KazooieTooie");
+             last_title.clear();
+         }
+         last_hud.clear();
+@@ -532,6 +534,8 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
+         swap_buffer[i + 1 + duplicated_input_frames * input_channels] =
+             audio_data[i + 0] * (0.5f / 32768.0f);
+     }
++    tooie::kazooie::mix_audio(&swap_buffer[duplicated_input_frames * input_channels],
++                              sample_count / input_channels, sample_rate);
+ 
+     if (sample_count <= duplicated_input_frames * input_channels) {
+         return;
+@@ -844,6 +848,11 @@ void register_texture_pack_support() {
+ 
+ gpr get_entrypoint_address();
+ 
++// Runs once the Tooie ROM is loaded and before the game starts.
++void on_game_init(uint8_t*, recomp_context*) {
++    tooie::kazooie::import_if_present(recompui::file::get_app_folder_path());
++}
++
+ std::vector<recomp::GameEntry> supported_games = {
+     {
+         .rom_hash = 0x00F70DE5F2D70EA2ULL,
+@@ -858,6 +867,7 @@ std::vector<recomp::GameEntry> supported_games = {
+         .has_compressed_code = true,
+         .entrypoint_address = get_entrypoint_address(),
+         .entrypoint = recomp_entrypoint,
++        .on_init_callback = on_game_init,
+     },
+ };
+ 
+@@ -1297,7 +1307,7 @@ int main(int argc, char** argv) {
+     }
+     std::fprintf(stderr, "[tooie] step nfd\n"); std::fflush(stderr);
+ 
+-    recompui::programconfig::set_program_name("Banjo-Tooie: Recompiled");
++    recompui::programconfig::set_program_name("KazooieTooie");
+     recompui::programconfig::set_program_id(u8"BanjoTooieRecompiled");
+ 
+     // recompui requires a primary font and the project stylesheet under
+diff --git a/src/recomp_api.cpp b/src/recomp_api.cpp
+index ff85e208e846d1781aaf1e6278a8a809049aee71..6764fecd5dcb6409b596eed0b15fc45a6133699c 100644
+--- a/src/recomp_api.cpp
++++ b/src/recomp_api.cpp
+@@ -40,6 +40,10 @@
+ 
+ #include "funcs.h"
+ #include "recomp.h"
++#include "kazooie_actors.hpp"
++#include "kazooie_audio.hpp"
++#include "kazooie_enemies/enemies.hpp"
++#include "kazooie_import.hpp"
+ #include "register_overlays.hpp"
+ #include "tooie_recomp.h"
+ #include "tooie_visibility.hpp"
+@@ -427,6 +431,9 @@ extern "C" void tooie_audio_stats(uint64_t* in_frames, uint64_t* dropped_out,
+                                   uint32_t* out_rate);
+ extern uint64_t total_vis;
+ 
++// src/kazooie_audio.cpp
++extern "C" void tooie_kazooie_end_sounds(uint8_t* rdram);
++
+ extern "C" void tooie_yield_pending_sound(uint8_t* rdram, recomp_context* ctx) {
+     // `s3` counts the entries this pass refused, i.e. the work still pending.
+     // When it is zero the sweep is about to return, so there is nothing to wait
+@@ -434,6 +441,7 @@ extern "C" void tooie_yield_pending_sound(uint8_t* rdram, recomp_context* ctx) {
+     if (ctx->r19 == 0) {
+         return;
+     }
++    tooie_kazooie_end_sounds(rdram);
+     static uint32_t yields = 0;
+     g_sound_release_yields.fetch_add(1, std::memory_order_relaxed);
+     if (yields == 64U) {
+@@ -719,6 +727,10 @@ extern "C" recomp_func_t* tooie_lookup_func(int32_t vram) {
+             static_cast<uint32_t>(vram), caller - image_base);
+         std::fflush(stderr);
+     }
++    if (recomp_func_t* ported =
++            tooie::kazooie::find_game_function(static_cast<uint32_t>(vram))) {
++        return ported;
++    }
+     return get_function(vram);
+ }
+ 
+@@ -2017,6 +2029,9 @@ extern "C" void tooie_rt64_begin_frame(uint8_t* rdram, recomp_context* ctx) {
+     // BT_POKE / BT_WARP / BT_POS (src/test_harness.cpp): once per game frame, on
+     // the game thread. A single null check when none of them is set.
+     tooie::harness::on_frame(rdram, ctx);
++    tooie::kazooie::update_audio(rdram);
++    tooie::kazooie::update_forms(rdram, ctx);
++    tooie::kazooie::update_enemies(rdram, ctx);
+     update_repro_player_and_map(rdram);
+     g_bt_rt64_map.store(g_frame_repro.map, std::memory_order_relaxed);
+     // Runs before the RT64 gate on purpose: pacing is game timing, not metadata.
+@@ -4389,6 +4404,8 @@ extern "C" void tooie_register_loaded_overlay(uint8_t* rdram,
+             overlay_index, code_base);
+         std::abort();
+     }
++
++    tooie::kazooie::on_overlay_loaded(rdram, overlay_index, code_base);
+ }
+ 
+ extern "C" void tooie_unregister_loaded_overlay(uint8_t* rdram,
+@@ -4732,6 +4749,12 @@ extern "C" void recomp_syscall_handler(uint8_t* rdram, recomp_context* ctx,
+     const uint32_t target_address =
+         MEM_W(syscall_entry_offset, entrypoint_table);
+ 
++    tooie::kazooie::before_overlay_call(
++        rdram, MEM_HU(kOverlayIndexOffset, overlay_address),
++        get_overlay_code_base(rdram, overlay_address),
++        static_cast<uint32_t>(ctx->r4),
++        static_cast<uint32_t>(ctx->r5));
++
+     static uint32_t dispatch_trace_count = 0;
+     if (should_trace(dispatch_trace_count)) {
+         std::fprintf(stderr,
+diff --git a/src/test_harness.cpp b/src/test_harness.cpp
+index 7b13af31227f3d9e1237356d2f4baca69a844486..adb9dab615f0a3fdc735d216f3bf38e1b99d2579 100644
+--- a/src/test_harness.cpp
++++ b/src/test_harness.cpp
+@@ -47,6 +47,10 @@
+ // input has been polled once.
+ extern "C" double tooie_harness_seconds();
+ 
++namespace tooie::kazooie {
++void test_progress(uint8_t* rdram, recomp_context* ctx); // door_scene.cpp
++}
++
+ namespace {
+ 
+ constexpr uint32_t kRdramBase = 0x80000000U;
+@@ -468,7 +472,7 @@ bool apply_warp(uint8_t* rdram, recomp_context* ctx, Warp& warp, double now,
+     ctx->r4 = static_cast<gpr>(warp.map);
+     ctx->r5 = static_cast<gpr>(warp.exit);
+     ctx->r6 = 1;
+-    func_800A791C(rdram, ctx);
++    func_800A7990(rdram, ctx);
+     *ctx = saved;
+     std::fprintf(stderr,
+                  "[warp] t=%.2f '%s' requested map 0x%03X exit %u from map "
+@@ -614,6 +618,7 @@ void on_frame(uint8_t* rdram, recomp_context* ctx) {
+             cam.done = apply_camera(rdram, ctx, cam, now);
+         }
+     }
++    tooie::kazooie::test_progress(rdram, ctx);
+     for (Warp& warp : h->warps) {
+         if (due(warp.when, warp.done, now, map, in_map)) {
+             warp.done = apply_warp(rdram, ctx, warp, now, map);

@@ -1,0 +1,146 @@
+#include <cstdio>
+#include <initializer_list>
+#include <map>
+
+#include "kazooie_import.hpp"
+#include "kazooie_models.hpp"
+#include "kazooie_objects/game_call.hpp"
+#include "kazooie_save.hpp"
+#include "librecomp/addresses.hpp"
+#include "librecomp/game.hpp"
+#include "tooie_kazooie.h"
+
+// What a room shows besides its model.
+//
+// Some of Kazooie's rooms share a model and show different parts of it: all of
+// Mumbo's skulls are one model with eight interiors. From mapModel_opa_draw in
+// src/core2/mapModel.c in the Banjo-Kazooie decompilation
+// (github.com/n64decomp/banjo-kazooie, CC0). Tooie has the same choice, made
+// each time before the room is drawn.
+namespace tooie::kazooie {
+namespace {
+
+constexpr uint32_t kChoosePart = 0x800DF744; // (which, choice)
+constexpr uint32_t kWaterPyramidJiggy = kJiggyFlags + 0x42;
+
+struct Part {
+    uint8_t which;
+    uint8_t choice; // 0 shows nothing
+};
+
+void choose(uint8_t* rdram, recomp_context* ctx, std::initializer_list<Part> parts) {
+    Game game(rdram, ctx);
+    for (const Part& part : parts) game.call(kChoosePart, part.which, part.choice);
+}
+
+void skull(uint8_t* rdram, recomp_context* ctx, uint8_t interior) {
+    choose(rdram, ctx, {{1, interior}, {5, interior}});
+}
+
+struct SkyLayer {
+    uint16_t model; // Kazooie's asset, 0 for none
+    float size;
+    float turn; // degrees a second
+};
+struct Sky {
+    uint8_t map;
+    SkyLayer layers[2]; // Kazooie has room for three, but only one map uses it
+};
+
+// From src/core2/gc/sky.c.
+constexpr Sky kSkies[] = {
+    {0x01, {{0x7C4, 1.0F, 0.0F}}},
+    {0x02, {{0x7BD, 1.0F, 0.0F}, {0x7BE, 1.0F, 1.0F}}},
+    {0x07, {{0x7BF, 1.0F, 0.0F}, {0x7C0, 2.0F, 0.5F}}},
+    {0x0C, {{0x7BD, 1.0F, 0.5F}}},
+    {0x12, {{0x7C1, 1.0F, 0.0F}}},
+    {0x1B, {{0x7C2, 1.0F, 0.0F}, {0x7C3, 1.0F, 0.0F}}},
+    {0x27, {{0x7C6, 1.0F, 1.0F}, {0x7C7, 1.0F, 1.5F}}}, // without its last clouds
+    {0x31, {{0x7C5, 1.0F, 0.0F}}},
+    {0x75, {{0x7CB, 1.0F, 0.5F}, {0x7CA, 1.0F, 6.0F}}},
+    {0x8C, {{0x7C4, 1.0F, 0.0F}}},
+};
+
+constexpr uint32_t kSkyRecordSize = 0x24; // one of Tooie's
+constexpr uint32_t kSkyLayerSize = 0x10;
+
+// Tooie's record of a map's sky, made the first time it is asked for.
+gpr sky_record(uint8_t* rdram, uint32_t map, const Sky& sky) {
+    static std::map<uint32_t, gpr> made;
+    if (const auto known = made.find(map); known != made.end()) return known->second;
+    void* const memory = recomp::alloc(rdram, kSkyRecordSize);
+    if (memory == nullptr) return 0;
+    const gpr at = static_cast<int32_t>(
+        static_cast<uint32_t>(static_cast<uint8_t*>(memory) - rdram) + 0x80000000U);
+    for (uint32_t i = 0; i < kSkyRecordSize; i += 4) MEM_W(i, at) = 0;
+    MEM_H(0, at) = static_cast<int16_t>(map);
+    gpr layer = at + 4;
+    for (const SkyLayer& from : sky.layers) {
+        const uint16_t model = from.model == 0 ? 0 : tooie_asset(from.model);
+        if (from.model != 0 && model == 0) {
+            std::fprintf(stderr, "[kazooie] no sky model 0x%X\n", from.model);
+        }
+        MEM_H(0, layer) = static_cast<int16_t>(model);
+        write_float(rdram, layer + 4, from.size);
+        write_float(rdram, layer + 8, from.turn);
+        layer += kSkyLayerSize;
+    }
+    made[map] = at;
+    return at;
+}
+
+} // namespace
+
+bool find_sky(uint8_t* rdram, recomp_context* ctx) {
+    const auto map = static_cast<uint32_t>(ctx->r4) & 0xFFFF;
+    const uint32_t ours = kazooie_map(map);
+    for (const Sky& sky : kSkies) {
+        if (ours == 0 || sky.map != ours) continue;
+        const gpr record = sky_record(rdram, map, sky);
+        if (record == 0) return false;
+        ctx->r2 = record;
+        return true;
+    }
+    return false;
+}
+
+void choose_room_parts(uint8_t* rdram, recomp_context* ctx) {
+    switch (current_kazooie_map(rdram)) {
+    case 0x0E: return skull(rdram, ctx, 1); // Mumbo's Mountain
+    case 0x47: return skull(rdram, ctx, 2); // Bubblegloop Swamp
+    case 0x48: return skull(rdram, ctx, 3); // Freezeezy Peak
+    case 0x30: return skull(rdram, ctx, 4); // Mad Monster Mansion
+    case 0x4A: return skull(rdram, ctx, 5); // Click Clock Wood, spring
+    case 0x4B: return skull(rdram, ctx, 6);
+    case 0x4C: return skull(rdram, ctx, 7);
+    case 0x4D: return skull(rdram, ctx, 8); // winter
+    case 0x12: { // Gobi's Valley: the water pyramid, drained or not
+        const bool drained = save().flag(kWaterPyramidJiggy);
+        return choose(rdram, ctx, {{1, 0},
+                                   {2, static_cast<uint8_t>(drained ? 0 : 1)},
+                                   {5, static_cast<uint8_t>(drained ? 1 : 0)}});
+    }
+    case 0x5E: case 0x5F: case 0x60: // Nabnut's house
+        return choose(rdram, ctx, {{1, 1}, {2, 0}});
+    case 0x61: // and in winter
+        return choose(rdram, ctx, {{1, 0}, {2, 1}});
+    case 0x1D: // the mansion's cellar
+        return choose(rdram, ctx, {{1, 1}});
+    case 0x8C: // Banjo's house
+        return choose(rdram, ctx, {{5, 1}});
+    case 0x93: // Dingpot's room
+        return choose(rdram, ctx, {{4, 1}, {5, 1}, {6, 0}});
+    default: return;
+    }
+}
+
+} // namespace tooie::kazooie
+
+extern "C" void tooie_kz_room(uint8_t* rdram, recomp_context* ctx) {
+    tooie::kazooie::choose_room_parts(rdram, ctx);
+}
+
+// Takes the place of Tooie's search through its own list of skies.
+extern "C" int tooie_kz_sky(uint8_t* rdram, recomp_context* ctx) {
+    return tooie::kazooie::find_sky(rdram, ctx) ? 1 : 0;
+}

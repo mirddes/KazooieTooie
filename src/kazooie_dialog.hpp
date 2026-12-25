@@ -1,0 +1,94 @@
+#ifndef __TOOIE_KAZOOIE_DIALOG_HPP__
+#define __TOOIE_KAZOOIE_DIALOG_HPP__
+
+#include <cstdint>
+#include <functional>
+#include <span>
+#include <vector>
+
+#include "kazooie_objects/game_call.hpp"
+
+// Kazooie's conversations in Tooie's text boxes, with Kazooie's own words,
+// portraits and yes-or-no questions.
+//
+//     Conversation talk;
+//     talk.text = 0xB42; // the number in Kazooie's code
+//     talk.mask = kTalkQueue | kTalkHoldPlayer;
+//     talk.speaker = actor;
+//     talk.on_end = [](Talk& t, int32_t answer) { ... };
+//     start_conversation(game, rdram, talk);
+namespace tooie::kazooie {
+
+// The same numbers as the second argument of Kazooie's gcdialog_showDialog.
+constexpr uint32_t kTalkSkip = 0x1;        // B skips it
+constexpr uint32_t kTalkQueue = 0x4;       // wait for one that is on screen
+constexpr uint32_t kTalkHoldPlayer = 0x8;  // the player stands still
+constexpr uint32_t kTalkReplace = 0x20;    // close one that is on screen
+
+struct Talk {
+    Game& game;
+    uint8_t* rdram;
+    // The object given as `speaker`, found again: objects move in memory, so a
+    // pointer kept from when the conversation started may be wrong. 0 if none.
+    gpr speaker;
+    uint32_t text; // Kazooie's number
+};
+
+struct Conversation {
+    uint32_t text = 0; // Kazooie's asset number, such as 0xB42
+    uint32_t mask = 0;
+    // The object that talks, as its update function gets it. If it goes away
+    // before the end, the functions below are not called.
+    gpr speaker = 0;
+    // Three floats in the game's memory for the player to turn to, such as
+    // speaker + actor::kPosition. 0 to leave the player as they are.
+    gpr look_at = 0;
+
+    // When the last box has closed. `answer` is 1 for yes, 0 for no, and -1 if
+    // nothing was asked or it was skipped.
+    std::function<void(Talk&, int32_t answer)> on_end;
+    // Kazooie's numbered points in the middle of a conversation.
+    std::function<void(Talk&, int32_t number)> on_trigger;
+    // For words with a gap in them: which of the choices goes there, or the
+    // number to write. -1 - choice does the same without the wavy letters.
+    // `entry` is where the words are in their box's list, from 0.
+    std::function<int32_t(Talk&, int32_t entry)> on_gap;
+};
+
+// Shows a conversation. False if it was refused because another one is on
+// screen, or if there is no such text. Same rules as gcdialog_showDialog.
+bool start_conversation(Game& game, uint8_t* rdram, const Conversation& talk);
+
+// Whether any conversation is on screen, Kazooie's or Tooie's.
+bool talking(Game& game);
+// Kazooie's number for the one on screen, or -1.
+int32_t current_conversation(Game& game);
+void close_conversation(Game& game, uint32_t text);
+
+// Kazooie's first-time messages ("a Mumbo token!"). `flag` is Kazooie's file
+// progress flag. Says it if the flag is not set, and sets it. False if it has
+// been said before or the screen is busy.
+bool say_once(Game& game, uint8_t* rdram, uint32_t flag, uint32_t mask = 0);
+// The same with one of Kazooie's volatile flags: once each time the game runs.
+bool say_once_this_session(Game& game, uint8_t* rdram, uint32_t flag,
+                           uint32_t mask = 0);
+
+// For the sounds: the sounds a portrait makes as it talks, up to five.
+// `pitch` is Kazooie's; `sound` is a Tooie sound number. Without this, each
+// uses the voice of a Tooie character like it.
+struct Voice {
+    uint16_t sound;
+    int16_t volume;
+    float pitch;
+};
+void set_portrait_voices(uint32_t kazooie_portrait, std::vector<Voice> voices);
+
+// Call once the Kazooie ROM is loaded and add_objects (kazooie_models.hpp) has
+// put its sprites in place, which hold the portraits. `portraits` is whether it
+// did; without them the boxes have no picture. Nothing works until this is
+// called, and Tooie's own conversations are never changed.
+void start_dialog(std::span<const uint8_t> kazooie_rom, bool portraits);
+
+} // namespace tooie::kazooie
+
+#endif

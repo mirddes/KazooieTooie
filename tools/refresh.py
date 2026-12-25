@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Brings changes from a working copy of the game's sources into this project.
+
+    python tools/refresh.py build-tree         keep edits made inside build-tree/
+    python tools/refresh.py path/to/sources    a folder laid out like build-tree/
+    python tools/refresh.py sources.tgz        or an archive of one
+
+New files go to src/ and include/. Changes to files that belong to Banjo-Tooie:
+Recompiled go into patches/banjo-tooie-recompiled.patch. Generated code is never
+taken, only the hooks in banjotooie.us.toml that change it. Needs build-tree/, so run
+`python build.py --prepare` once before. Ends by running tools/check_package.py.
+"""
+import argparse
+import pathlib
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+from common import (COMMIT, GIT_ENV, HOOK_TOOL, OWN_FOLDERS, PATCH, PATCHED_FILES, ROOT,
+                    TREE, git, lf, upstream_files, write_if_changed)
+
+ENDINGS = {".c", ".cpp", ".h", ".hpp", ".inl", ".txt"}
+
+
+def unpack(archive, folder):
+    """Unpacks only plain files with safe names."""
+    with tarfile.open(str(archive)) as tar:
+        for member in tar:
+            name = pathlib.PurePosixPath(member.name)
+            if not member.isfile() or name.is_absolute() or ".." in name.parts:
+                continue
+            target = folder / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(tar.extractfile(member).read())
+
+
+def original(path):
+    return git("show", "%s:%s" % (COMMIT, path), text=False)
+
+
+def with_patch(folder, names):
+    """Banjo-Tooie: Recompiled's files with this project's present patch."""
+    for name in names:
+        write_if_changed(folder / name, original(name))
+    if PATCH.exists():
+        git("apply", "--whitespace=nowarn", PATCH, cwd=folder)
+
+
+def patched_names():
+    if not PATCH.exists():
+        return set()
+    return {line.split("\t")[2] for line in git("apply", "--numstat", PATCH).splitlines()}
+
+
+def refresh(source):
+    theirs = upstream_files()
+    if not (source / "src").is_dir():
+        sys.exit("%s has no src folder." % source)
+    found = {}
+    for folder in OWN_FOLDERS:
+        for path in sorted((source / folder).rglob("*")):
+            if path.is_file() and path.suffix in ENDINGS:
+                found[path.relative_to(source).as_posix()] = lf(path.read_bytes())
+    for name in PATCHED_FILES + (HOOK_TOOL,):
+        if (source / name).is_file():
+            found[name] = lf((source / name).read_bytes())
+
+    ours = {n: d for n, d in found.items() if n not in theirs}
+    count = 0
+    for name, data in ours.items():
+        if write_if_changed(ROOT / name, data):
+            count += 1
+            print("  " + name)
+    for folder in OWN_FOLDERS:
+        if not (source / folder).is_dir():
+            continue
+        for path in sorted((ROOT / folder).rglob("*")):
+            name = path.relative_to(ROOT).as_posix()
+            if path.is_file() and name not in ours:
+                path.unlink()
+                count += 1
+                print("  removed " + name)
+
+    # A file that the source doesn't have keeps the changes it has now.
+    changed = {n: d for n, d in found.items() if n in theirs}
+    names = sorted(set(changed) | patched_names())
+    with tempfile.TemporaryDirectory() as temporary:
+        work = pathlib.Path(temporary)
+        git("init", "-q", cwd=work)
+        for name in names:
+            write_if_changed(work / name, original(name))
+        git("add", "-A", "-f", cwd=work)
+        with_patch(work, names)
+        for name, data in changed.items():
+            write_if_changed(work / name, data)
+        patch = git("diff", "--no-color", "--no-ext-diff", "--full-index", cwd=work, text=False)
+    if write_if_changed(PATCH, patch):
+        count += 1
+        print("  " + PATCH.relative_to(ROOT).as_posix())
+    print("%d files updated." % count)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("source", type=pathlib.Path)
+    source = parser.parse_args().source.resolve()
+    if not (TREE / ".git").exists():
+        sys.exit("Run `python build.py --prepare` first.")
+    if source.is_dir():
+        refresh(source)
+    else:
+        with tempfile.TemporaryDirectory() as temporary:
+            unpack(source, pathlib.Path(temporary))
+            refresh(pathlib.Path(temporary))
+    sys.exit(subprocess.run([sys.executable, str(ROOT / "tools" / "check_package.py")],
+                            env=GIT_ENV).returncode)
+
+
+if __name__ == "__main__":
+    main()

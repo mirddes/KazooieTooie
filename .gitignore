@@ -1,0 +1,17 @@
+# Made by build.py and play.py. Never commit these: play/ holds your ROMs and saves.
+/build-tree/
+/play/
+*.z64
+*.v64
+*.n64
+*.eep
+*.sra
+*.fla
+*.sav
+*.dmp
+*.map
+*.log
+*.exe
+*.pdb
+*.obj
+__pycache__/
