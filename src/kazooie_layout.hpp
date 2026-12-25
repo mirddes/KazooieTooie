@@ -44,13 +44,19 @@ constexpr uint32_t kFirstPropSprite = 0x572;
 // Tooie's asset for one of Kazooie's prop numbers, or 0 if there is none.
 uint16_t prop_asset(uint32_t number, bool is_model);
 
+// A record as it is in Kazooie's file, by words. Those with bit 0 of the fourth
+// halfword set are the points of the paths that objects and cameras follow.
+using RawRecord = std::array<uint32_t, 5>;
+
 // Reads the records of a Kazooie layout. False if the file isn't understood.
 // Pads that Kazooie keeps among its scenery are records too.
 // Its cameras go in `cameras`, which stays empty if they aren't understood.
 // Its scenery goes in `props`, already as Tooie keeps it.
+// Every record, with those that `records` leaves out, goes in `places`.
 bool read_layout(std::span<const uint8_t> file, std::vector<Record>& records,
                  std::vector<Camera>* cameras = nullptr,
-                 std::vector<Prop>* props = nullptr);
+                 std::vector<Prop>* props = nullptr,
+                 std::vector<RawRecord>* places = nullptr);
 
 // The number that Tooie knows a Kazooie map by, or 0 if it isn't there.
 using MapNumber = uint32_t (*)(uint8_t kazooie_map);

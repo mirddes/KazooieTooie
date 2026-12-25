@@ -145,7 +145,43 @@ std::span<uint8_t> notes_entry(std::vector<uint8_t>& data, uint32_t slot) {
     return std::span(data).subspan(8 + slot * kNotesEntrySize, kNotesEntrySize);
 }
 
+struct Tail {
+    uint32_t file_id = 0; // 0 if there is none
+    Progress progress;
+};
+
+Tail read_tail(std::span<const uint8_t, kSaveBlockSize> block) {
+    Reader in(block.subspan(kTailAt, kChecksumAt - kTailAt));
+    if (in.u8() != kTailMark) return {};
+    if (in.u8() != kTailVersion) {
+        std::fprintf(stderr, "[kazooie] this save is from a newer version\n");
+        return {};
+    }
+    Tail tail;
+    Progress& progress = tail.progress;
+    tail.file_id = in.u32();
+    progress.tokens_held = in.u8();
+    in.bytes(progress.flags);
+    in.bytes(progress.jiggies);
+    in.bytes(progress.honeycombs);
+    in.bytes(progress.tokens);
+    const uint64_t high = in.u32();
+    progress.best_notes = unpack_scores(high << 32 | in.u32());
+    for (uint16_t& seconds : progress.level_seconds) seconds = in.u16();
+    in.bytes(progress.jinjos);
+    progress.supplied_jiggies = in.u8();
+    progress.supplies_given = in.u8();
+    progress.start = in.u8();
+    progress.used_moves = in.u16();
+    progress.reserved = in.u8();
+    return tail;
+}
+
 } // namespace
+
+Progress progress_in(std::span<const uint8_t, kSaveBlockSize> block) {
+    return read_tail(block).progress;
+}
 
 void Save::enable(std::function<std::filesystem::path()> save_path) {
     save_path_ = std::move(save_path);
@@ -199,7 +235,9 @@ void Save::on_save(std::span<uint8_t, kSaveBlockSize> block) {
     out.bytes(progress_.jinjos);
     out.u8(progress_.supplied_jiggies);
     out.u8(progress_.supplies_given);
-    out.bytes(progress_.reserved);
+    out.u8(progress_.start);
+    out.u16(progress_.used_moves);
+    out.u8(progress_.reserved);
 
     write_notes(static_cast<uint32_t>(slot_));
 }
@@ -215,25 +253,10 @@ void Save::on_load(std::span<const uint8_t, kSaveBlockSize> block) {
     if (!layout.valid || layout.slot >= static_cast<int>(kSaveSlots)) return;
     slot_ = layout.slot;
 
-    Reader in(block.subspan(kTailAt, kChecksumAt - kTailAt));
-    if (in.u8() != kTailMark) return;
-    if (in.u8() != kTailVersion) {
-        std::fprintf(stderr, "[kazooie] this save is from a newer version\n");
-        return;
-    }
-    file_id_ = in.u32();
-    progress_.tokens_held = in.u8();
-    in.bytes(progress_.flags);
-    in.bytes(progress_.jiggies);
-    in.bytes(progress_.honeycombs);
-    in.bytes(progress_.tokens);
-    const uint64_t high = in.u32();
-    progress_.best_notes = unpack_scores(high << 32 | in.u32());
-    for (uint16_t& seconds : progress_.level_seconds) seconds = in.u16();
-    in.bytes(progress_.jinjos);
-    progress_.supplied_jiggies = in.u8();
-    progress_.supplies_given = in.u8();
-    in.bytes(progress_.reserved);
+    const Tail tail = read_tail(block);
+    if (tail.file_id == 0) return;
+    file_id_ = tail.file_id;
+    progress_ = tail.progress;
     read_notes(static_cast<uint32_t>(slot_));
 }
 

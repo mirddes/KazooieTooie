@@ -2,6 +2,7 @@
 # the rest of its engine (port/); bridge.cpp is part of the main program.
 file(GLOB KAZOOIE_ENEMIES_C CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/decomp/enemies/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/decomp/cutscenes/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/decomp/engine.c
     ${CMAKE_CURRENT_SOURCE_DIR}/decomp/engine/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/port/*.c)

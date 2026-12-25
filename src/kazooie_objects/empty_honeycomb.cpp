@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <utility>
 
 #include "../kazooie_actors.hpp"
 #include "../kazooie_audio.hpp"
@@ -23,13 +24,18 @@ constexpr int kHoneycombTune = 0x17; // Kazooie's enum comusic_e
 constexpr uint32_t kCentre = 0x80103DFC;
 constexpr uint32_t kTwinkle = 0x80088AA8;
 
+uint32_t g_next = 0; // the number of one that something hid
+
 void init(uint8_t* rdram, recomp_context* ctx) {
     const gpr actor = ctx->r4;
     const gpr position = actor + actor::kPosition;
-    const uint32_t number = collectable_places().number(
+    uint32_t number = collectable_places().number(
         Collectable::Honeycomb, current_kazooie_map(rdram),
         read_float(rdram, position), read_float(rdram, position + 4),
         read_float(rdram, position + 8));
+    // One that something hid, or that has moved to Tooie's Spiral Mountain.
+    if (number == 0) number = static_cast<uint32_t>(MEM_W(actor::kNumber, actor));
+    if (number == 0) number = std::exchange(g_next, 0);
     MEM_W(actor::kNumber, actor) = static_cast<int32_t>(number);
     Game game(rdram, ctx);
     if (number == 0) std::fprintf(stderr, "[kazooie] a honeycomb has no number\n");
@@ -80,6 +86,8 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
 }
 
 } // namespace
+
+void set_next_honeycomb(uint32_t number) { g_next = number; }
 
 void register_honeycomb() {
     ActorDef def;

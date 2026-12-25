@@ -29,6 +29,7 @@ int kt_flag(uint32_t flag); // kinds of flag: KT_FLAG_ + number
 void kt_set_flag(uint32_t flag, int value);
 #define KT_FLAG_PROGRESS 0x1000
 #define KT_FLAG_JIGGY 0x1200
+#define KT_FLAG_HONEYCOMB 0x1280
 #define KT_FLAG_VOLATILE 0x1800
 #define KT_FLAG_LEVEL 0x1900
 uint32_t kt_map(void); // Kazooie's number, or 0
@@ -38,6 +39,8 @@ void kt_broken(uint32_t kazooie_id);
 uint32_t kt_player_form(void);
 void kt_player(float position[3], float* yaw);
 void kt_camera(float position[3]);
+void kt_camera_angles(float angles[3]); // pitch, yaw, roll
+int kt_entrance(void); // the one the player came in by
 int kt_player_hitbox(uint32_t marker);
 int kt_player_in_water(void);
 int kt_player_stands(void);
@@ -50,9 +53,30 @@ void kt_say_once(int progress_flag); // Kazooie's first-time message for it
 // Says something. `token` comes back in kz_talk_ended. 0 if someone else talks.
 int kt_say(int text, int mask, const float* position, uint32_t marker, int token);
 int kt_text_shown(void); // Kazooie's number, or -1
+// How the text on screen goes on by itself: as func_80310A5C of core2/gc/dialog.c.
+void kt_text_speed(int letters, int pause, int end_pause);
+int kt_sound_goes_on(int kazooie_sound);
+int kt_music_marker(int marker); // whether the room's music has passed it
+void kt_music_channels(int mask, float seconds);
+void kt_quiet_music(int quiet, int step);
+// For the lessons (teacher_shim.c). Hold and release go in pairs.
+void kt_hold_player(int held);
+void kt_face_player(const float at[3]);
+void kt_move_player(const float at[3]);
+int kt_button_held(int button); // A, B, C left, down, up, right from 0
+void kt_give_item(uint32_t kazooie_item, int count);
+void kt_fill_health(void);
+int kt_most_health(void);
+uint32_t kt_used_moves(void);
+void kt_set_used_moves(uint32_t moves);
+int kt_begun_in_kazooie(void); // the file
 int kt_give_jiggy(int number, const float position[3]); // 0 if it's collected
 int kt_jiggy_there(int number);
 
+// Moves a mesh of the map's own model up from where the model has it.
+void kt_raise_map_mesh(uint32_t mesh, float height);
+// Which empty honeycomb is the next to be made where the level places none.
+void kt_next_honeycomb(int number);
 // Makes one of Tooie's objects for Kazooie's object `kazooie_id`. Returns its
 // marker, which stays where it is as long as the object lives, or 0.
 uint32_t kt_spawn(uint32_t kazooie_id, const float position[3], int yaw);
@@ -105,10 +129,23 @@ void kz_forget_areas(void);
 void kz_area(int category, int id, const int position[3], int radius, int next,
              int flag);
 void kz_areas_done(void);
+// Every place in the layout, for the paths that objects and cameras follow: the
+// five words of its record. Before any object of that map.
+void kz_forget_nodes(void);
+void kz_node(const uint32_t words[5]);
+void kz_nodes_done(void);
+// Kazooie's numbered points in the middle of a conversation.
+void kz_talk_trigger(int token, int text, int number);
+// The layout's camera that a script has turned on, or -1.
+int kz_still_camera(void);
+// The view of a cutscene. 0 if none has the camera.
+int kz_camera(float position[3], float angles[3]);
+void kz_tint(float colour[3]); // of the room, 255 for none
+int kz_map_flag(int flag); // Kazooie's mapSpecificFlags
 
 // An object of Tooie's that the layout made. Returns our number for it, 0 if none.
 int kz_attach(uint32_t kazooie_id, uint32_t marker, const float position[3],
-              int yaw, int radius, float scale);
+              int yaw, int radius, float scale, int path_number);
 void kz_detach(int number); // Tooie's object is gone
 int kz_next(int number);    // our numbers one after the other, from 0, back to 0
 void kz_new_map(void);      // the last map's objects are all gone

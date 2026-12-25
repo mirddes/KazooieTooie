@@ -10,9 +10,13 @@
 // opening, and then goes back to the picture.
 namespace tooie::kazooie {
 
-// Finds the views of the door in a map's layout from the player's ROM. Call for
-// each of the lair's maps, before the game starts.
+// Finds the cameras that stand still in a map's layout from the player's ROM. Call
+// for each map, before the game starts.
 void read_door_views(uint32_t kazooie_map, std::span<const uint8_t> layout);
+
+// One of those, by its number: three floats each. False if there is none.
+bool still_view(uint32_t kazooie_map, uint32_t number, float position[3],
+                float angles[3]);
 
 // A picture has just been finished, and its scene comes in a moment. Until then
 // its door stays shut.

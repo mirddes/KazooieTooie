@@ -46,6 +46,10 @@ private:
     gpr stack_;
 };
 
+// Whether somebody is playing in this room. Tooie has a record of the player in a
+// room without an entrance too, but one that is doing nothing.
+bool player_in_room(uint8_t* rdram);
+
 // Tooie's object record.
 namespace actor {
 constexpr uint32_t kMarker = 0x00;

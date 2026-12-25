@@ -6,7 +6,8 @@
     python tools/refresh.py sources.tgz        or an archive of one
 
 New files go to src/ and include/. Changes to files that belong to Banjo-Tooie:
-Recompiled go into patches/banjo-tooie-recompiled.patch. Generated code is never
+Recompiled go into patches/banjo-tooie-recompiled.patch, and changes to its libraries
+into patches/lib/ (only from build-tree/ itself). Generated code is never
 taken, only the hooks in banjotooie.us.toml that change it. Needs build-tree/, so run
 `python build.py --prepare` once before. Ends by running tools/check_package.py.
 """
@@ -17,8 +18,8 @@ import sys
 import tarfile
 import tempfile
 
-from common import (COMMIT, GIT_ENV, HOOK_TOOL, OWN_FOLDERS, PATCH, PATCHED_FILES, ROOT,
-                    TREE, git, lf, upstream_files, write_if_changed)
+from common import (COMMIT, GIT_ENV, HOOK_TOOL, LIBRARY_PATCHES, OWN_FOLDERS, PATCH,
+                    PATCHED_FILES, ROOT, TREE, git, lf, upstream_files, write_if_changed)
 
 ENDINGS = {".c", ".cpp", ".h", ".hpp", ".inl", ".txt"}
 
@@ -101,6 +102,48 @@ def refresh(source):
     print("%d files updated." % count)
 
 
+def refresh_libraries():
+    """Keeps what was changed in build-tree/lib/ beyond Banjo-Tooie: Recompiled's patches."""
+    for library in sorted((TREE / "lib").iterdir()):
+        if not (library / ".git").exists():
+            continue
+        names = set(git("diff", "--name-only", "--ignore-submodules", "HEAD",
+                        cwd=library).splitlines())
+        names |= set(git("ls-files", "--others", "--exclude-standard", cwd=library).splitlines())
+        with tempfile.TemporaryDirectory() as temporary:
+            work = pathlib.Path(temporary)
+            git("init", "-q", cwd=work)
+            known = set(git("ls-tree", "-r", "--name-only", "HEAD", cwd=library).splitlines())
+            theirs = TREE / "patches" / (library.name + ".patch")
+            if theirs.exists():
+                names |= {line.split("\t")[2] for line in
+                          git("apply", "--numstat", theirs, cwd=work).splitlines()}
+            for name in sorted(names & known):
+                write_if_changed(work / name, git("show", "HEAD:" + name, cwd=library, text=False))
+            if theirs.exists():
+                git("apply", "--whitespace=nowarn", theirs, cwd=work)
+            git("add", "-A", "-f", cwd=work)
+            for name in sorted(names):
+                if (library / name).is_file():
+                    write_if_changed(work / name, lf((library / name).read_bytes()))
+                elif (work / name).exists():
+                    (work / name).unlink()
+            git("add", "-A", "-f", "-N", cwd=work)
+            patch = git("diff", "--no-color", "--no-ext-diff", "--full-index", cwd=work, text=False)
+        ours = LIBRARY_PATCHES / (library.name + ".patch")
+        if patch and write_if_changed(ours, patch):
+            print("  " + ours.relative_to(ROOT).as_posix())
+        elif not patch and ours.exists():
+            ours.unlink()
+            print("  removed " + ours.relative_to(ROOT).as_posix())
+        # build.py must know that these changes are in build-tree/ already.
+        applied = TREE / "build" / "kazooietooie-lib" / ours.name
+        if patch:
+            write_if_changed(applied, patch)
+        elif applied.exists():
+            applied.unlink()
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -110,6 +153,8 @@ def main():
         sys.exit("Run `python build.py --prepare` first.")
     if source.is_dir():
         refresh(source)
+        if source == TREE.resolve():
+            refresh_libraries()
     else:
         with tempfile.TemporaryDirectory() as temporary:
             unpack(source, pathlib.Path(temporary))

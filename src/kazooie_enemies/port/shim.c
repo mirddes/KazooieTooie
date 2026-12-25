@@ -362,6 +362,19 @@ static const u16 s_first_animations[][2] = {
     {ACTOR_381_PORTRAIT_CHOMPA, 0x23E},
     {ACTOR_380_SCARAB_BEETLE, 0x23A},
     {ACTOR_30F_WHIPCRACK, ASSET_22A_ANIM_WHIPCRACK_IDLE},
+    // The cutscenes' actors: what their path starts first.
+    {0x8E, 0x15F}, {0x8F, 0x7F}, {0x92, 0x93}, {0x93, 0x8F},
+    {0x94, 0x15E}, {0x9B, 0x10}, {0x9C, 0x91}, {0x9D, 0x10},
+    {0x9E, 0x207}, {0xA5, 0x110}, {0xA6, 0x81}, {0xA7, 0x2AE},
+    {0xA8, 0x292}, {0xA9, 0x1BC}, {0xAA, 0x206}, {0xAB, 0x1B9},
+    {0xAC, 0x1B9}, {0xAE, 0x206}, {0xAF, 0x1B7}, {0xB0, 0x2B2},
+    {0xB1, 0x13D}, {0xB2, 0x1B8}, {0xB4, 0x2B8}, {0xB5, 0x1C4},
+    {0xB6, 0x1C5}, {0xB8, 0x1C7}, {0xB9, 0x1C9}, {0xBB, 0x1CD},
+    {0xC0, 0x1F7}, {0x2ED, 0x200}, {0x2EE, 0x201}, {0x2EF, 0x1D5},
+    {0x2F0, 0x20E}, {0x2F1, 0x202}, {0x2F2, 0x200}, {0x2FA, 0x202},
+    {0x2FB, 0x29A}, {0x2FC, 0x298}, {0x2FE, 0x295}, {0x300, 0x29D},
+    {0x301, 0x29E}, {0x302, 0x2B9}, {0x2F4, 0x208}, {0x2F5, 0x209},
+    {0xBC, 0x1CE},
 };
 
 static u32 first_animation(ActorInfo *info) {
@@ -477,7 +490,7 @@ static void make_still(s32 slot) {
 }
 
 int kz_attach(uint32_t id, uint32_t marker, const float position[3], int yaw,
-              int radius, float scale) {
+              int radius, float scale, int path_number) {
     s32 at[3];
     Actor *actor;
     s32 i;
@@ -503,6 +516,7 @@ int kz_attach(uint32_t id, uint32_t marker, const float position[3], int yaw,
     // As cube_spawnActors of core2/code_A5BC0.c.
     actor->actorTypeSpecificField = radius;
     actor->scale = scale;
+    if (path_number > 0) kz_follow_path(actor, at, path_number);
     if (has_failed(actor->actor_info)) make_still(slot_of(actor));
     return slot_of(actor) + 1;
 }
@@ -547,6 +561,8 @@ void kz_new_map(void) {
     bundle_reset();
     kz_snacker_new_map();
     kz_hazards_new_map();
+    kz_cutscene_new_map();
+    kz_teacher_new_map();
 }
 
 // --- a frame --------------------------------------------------------------------
@@ -654,6 +670,8 @@ void kz_step(void) {
     }
     kz_snacker_update();
     kz_hazards_step();
+    kz_cutscene_step();
+    kz_teacher_step();
     if (!kz_try(run_queue, NULL)) timedFuncQueue_init();
     for (i = suBaddieActorArray->cnt - 1; i >= 0; i--) {
         actor = &suBaddieActorArray->data[i];
@@ -888,6 +906,10 @@ Actor *actor_draw(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx) {
     if (s_drawing) kt_draw_self(actor->position, rotation, actor->scale);
     return actor;
 }
+// Tooie sets up the depth itself.
+Actor *actor_drawFullDepth(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx) {
+    return actor_draw(marker, gfx, mtx, vtx);
+}
 void actor_predrawMethod(Actor *actor) {
     if (actor->unk130 != NULL) actor->unk130(actor);
 }
@@ -1111,16 +1133,17 @@ bool func_8028F55C(s32 arg0, ActorMarker *marker) {
 }
 bool func_8028F428(s32 arg0, ActorMarker *marker) { return func_8028F55C(arg0, marker); }
 bool player_checkHazardInterrupt(s32 arg0) { return TRUE; }
-void func_8028F918(s32 arg0) {}
 void player_setClimbParams(f32 bottom[3], f32 top[3], f32 radius, u32 arg3) {}
 void player_stateTimer_set(enum state_timer_e timer, f32 value) {}
-s32 item_getCount(enum item_e item) { return 0; }
 void item_dec(enum item_e item) {}
 bool maCastle_hasBanjoKazooieCodeBeenEntered(void) { return FALSE; }
 
 // --- flags and places ----------------------------------------------------------------
 
 bool volatileFlag_get(enum volatile_flags_e i) { return kt_flag(KT_FLAG_VOLATILE + i); }
+void volatileFlag_set(enum volatile_flags_e i, bool value) {
+    kt_set_flag(KT_FLAG_VOLATILE + i, value);
+}
 bool fileProgressFlag_get(enum file_progress_e i) {
     return kt_flag(KT_FLAG_PROGRESS + i);
 }
@@ -1137,7 +1160,7 @@ void func_80333270(enum jiggy_e id, f32 at[3], void (*method)(Actor *, ActorMark
     kt_give_jiggy(id, at);
 }
 ActorMarker *func_8032B16C(enum jiggy_e id) { return NULL; }
-void func_802CA1CC(enum honeycomb_e id) {}
+void func_802CA1CC(enum honeycomb_e id) { kt_next_honeycomb(id); }
 enum map_e gsworld_getMap(void) { return kt_map(); }
 s32 getGameMode(void) { return GAME_MODE_3_NORMAL; }
 f32 time_getDelta(void) { return 1.0f / 30.0f; }
@@ -1146,7 +1169,7 @@ s32 globalTimer_getTime(void) { return s_time; }
 // --- camera ----------------------------------------------------------------------------
 
 void viewport_getPosition_vec3f(f32 at[3]) {
-    kt_camera(at);
+    if (!kz_view_position(at)) kt_camera(at);
 }
 void viewport_getLookVector(f32 at[3]) {
     f32 camera[3], player[3];
@@ -1155,11 +1178,8 @@ void viewport_getLookVector(f32 at[3]) {
     ml_vec3f_diff_copy(at, player, camera);
     ml_vec3f_normalize(at);
 }
-void func_802BB3DC(s32 arg0, f32 strength, f32 fade) {} // shakes it
 void func_802BE720(void) {}
 void func_802D6114(void) {}
-void ncStaticCamera_exit(void) {}
-void ncStaticCamera_setToNode(s32 node) {}
 void ncStaticCamera_setPositionAndRotation(f32 at[3], f32 rotation[3]) {}
 void gcStaticCamera_activate(s32 node) {}
 
@@ -1168,6 +1188,7 @@ void gcStaticCamera_activate(s32 node) {}
 typedef struct {
     ActorMarker *caller;
     void (*after)(ActorMarker *, enum asset_e, s32);
+    void (*during)(ActorMarker *, enum asset_e, s32);
 } Talk;
 #define KZ_TALKS 16
 static Talk s_talks[KZ_TALKS];
@@ -1179,9 +1200,11 @@ bool gcdialog_showDialog(s32 text, s32 mask, f32 *at, ActorMarker *marker,
     s_talk = (s_talk + 1) % KZ_TALKS;
     s_talks[s_talk].caller = marker;
     s_talks[s_talk].after = callback;
+    s_talks[s_talk].during = other;
     return kt_say(text, mask, at, marker != NULL ? tooie_marker(marker) : 0, s_talk);
 }
 int gcdialog_hasCurrentTextId(void) { return kt_text_shown() >= 0; }
+enum asset_e gcdialog_getCurrentTextId(void) { return kt_text_shown(); }
 bool func_803115C4(s32 text) { return FALSE; }
 
 void kz_talk_ended(int token, int text, int answer) {
@@ -1190,6 +1213,13 @@ void kz_talk_ended(int token, int text, int answer) {
     talk = s_talks[token];
     memset(&s_talks[token], 0, sizeof(Talk));
     if (talk.after != NULL) talk.after(talk.caller, text, answer);
+}
+
+void kz_talk_trigger(int token, int text, int number) {
+    Talk talk;
+    if (token < 0 || token >= KZ_TALKS) return;
+    talk = s_talks[token];
+    if (talk.during != NULL) talk.during(talk.caller, text, number);
 }
 
 // --- sound ---------------------------------------------------------------------------------
@@ -1243,15 +1273,8 @@ void sfx_playFadeShorthand(u32 packed, f32 at[3], u32 distances) {
                   (packed >> 6) & 0x7FE0, at, distances & 0xFFFF, distances >> 16);
 }
 
-// Flotsam's whirr, which follows it.
-s32 func_802F9AA8(enum sfx_e id) { return 0; }
-void func_802F9DB8(s32 i, f32 a, f32 b, f32 c) {}
-void func_802F9EC4(s32 i, f32 at[3], s32 near, s32 far) {}
-void func_802F9F80(s32 i, f32 a, f32 b, f32 c) {}
-void func_802FA060(s32 i, s32 a, s32 b, f32 c) {}
-
 void coMusicPlayer_playMusic(enum comusic_e track, s32 volume) { kt_tune(track, volume); }
-void func_8025A7DC(enum comusic_e track) { kt_tune(track, -1); }
+void func_8025A7DC(enum comusic_e track) { kt_tune(track, -2); }
 void func_8025AABC(enum comusic_e track) { kt_tune(track, -2); }
 bool comusic_isTrackQueued(enum comusic_e track) { return kt_tune_playing(track); }
 void comusic_8025AB44(enum comusic_e track, s32 volume, s32 step) {
@@ -1369,9 +1392,15 @@ void particleEmitter_func_802EFA78(ParticleEmitter *this, s32 value) {}
 void func_802EFA04(ParticleEmitter *this, f32 value) {}
 void func_802EFAB0(ParticleEmitter *this, s32 a, f32 b) {}
 void func_802EFF50(ParticleEmitter *this, f32 value) {}
-void func_802EFF5C(ParticleEmitter *this, f32 a, f32 b, f32 c) {}
-void func_802EFF7C(ParticleEmitter *this, f32 a, f32 b, f32 c) {}
-void func_802EFF9C(ParticleEmitter *this, f32 value) {}
+void func_802EFF5C(ParticleEmitter *this, f32 a, f32 b, f32 c) {
+    CALL(0x800BAAE4, EMITTER(this), F(a), F(b), F(c));
+}
+void func_802EFF7C(ParticleEmitter *this, f32 a, f32 b, f32 c) {
+    CALL(0x800BAB1C, EMITTER(this), F(a), F(b), F(c));
+}
+void func_802EFF9C(ParticleEmitter *this, f32 value) {
+    CALL(0x800BAB54, EMITTER(this), F(value));
+}
 void commonParticle_add(s32 marker, s32 arg1, FuncUnk40 arg2) {}
 int commonParticle_new(enum common_particle_e id, int arg1) { return -1; }
 
@@ -1382,4 +1411,3 @@ f32 ml_acosf(f32 x) {
     f32 size = x >= 0 ? x : -x;
     return asinf(size > 1.0f ? 1.0f : size) * 180.0f / (f32)M_PI;
 }
-void func_80343DEC(Actor *actor) {} // follows a marked path

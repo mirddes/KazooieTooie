@@ -44,6 +44,13 @@ constexpr uint32_t jinjo_jiggy(uint32_t kazooie_level) {
     return kJiggiesPerLevel * (kazooie_level - 1) + 1;
 }
 
+// Where a file began. Kept with it.
+enum class StartKind : uint8_t {
+    Tooie = 0, // also every file from before there was a choice
+    Kazooie = 1,     // Tooie opens when Kazooie is finished
+    KazooieOpen = 2, // Tooie is open from the start
+};
+
 struct Progress {
     std::array<uint8_t, 37> flags{};
     std::array<uint8_t, 13> jiggies{};
@@ -62,12 +69,22 @@ struct Progress {
     // Given for testing, and never counted as found. See give_test_supply.
     uint8_t supplied_jiggies = 0;
     uint8_t supplies_given = 0; // Supply bits
-    std::array<uint8_t, 4> reserved{};
+    uint8_t start = 0; // a StartKind
+    uint16_t used_moves = 0; // that have been tried once: Kazooie's enum ability_used_e
+    uint8_t reserved = 0;
+
+    StartKind start_kind() const {
+        return start <= 2 ? static_cast<StartKind>(start) : StartKind::Tooie;
+    }
 
     bool operator==(const Progress&) const = default;
 };
 
 enum Supply : uint8_t { kJiggySupply = 1, kTokenSupply = 2 };
+
+// Kazooie's progress in one of Tooie's save blocks, without its notes. Empty if
+// it has none.
+Progress progress_in(std::span<const uint8_t, kSaveBlockSize> block);
 
 class Save {
 public:
@@ -114,6 +131,16 @@ public:
     uint32_t notes_in_world(uint32_t world) const; // collected and gone
     uint32_t note_score(uint32_t world) const;     // what note doors count
     uint32_t note_score() const;
+
+    StartKind start_kind() const { return progress_.start_kind(); }
+    void set_start_kind(StartKind kind) {
+        if (enabled()) progress_.start = static_cast<uint8_t>(kind);
+    }
+
+    uint16_t used_moves() const { return progress_.used_moves; }
+    void set_used_moves(uint16_t moves) {
+        if (enabled()) progress_.used_moves = moves;
+    }
 
     void add_level_seconds(uint32_t kazooie_level, uint32_t seconds);
     const Progress& progress() const { return progress_; }

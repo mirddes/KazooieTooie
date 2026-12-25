@@ -92,10 +92,28 @@ Banjo-Tooie: Recompiled on your PC keeps its own saves.
 
 To reach Kazooie's side, take the entrance in Spiral Mountain that leads to Cheato's room.
 
+### Starting in Kazooie: use save file C
+
+Save file C is the testing "branch" for the Kazooie start. That means the third save file on
+the game's own file select, not a branch in Git: there is nothing extra to download.
+
+- **Files A and B** always start in Tooie, as normal.
+- **A new file in C** asks where to start:
+  - *Kazooie, then Tooie*: begins with no moves, and Bottles teaches them. Tooie stays shut until Gruntilda is beaten, **and she can't be fought yet**.
+  - *Tooie*: the normal start.
+  - *Kazooie, Tooie open*: begins with Kazooie's opening moves. Gruntilda's Lair leads out to Tooie's Spiral Mountain, with no way back to Kazooie's Spiral Mountain from there yet.
+
+**Press Start once in the first scene.** That skips Kazooie's opening and puts you in Spiral
+Mountain. If you watch it instead, the game crashes about three and a half minutes in.
+
+The Kazooie start is new and unfinished. Only scripted tests have run it so far, and Bottles'
+lessons in Spiral Mountain are untried. [STATUS.md](STATUS.md) has the details.
+
 ## If something goes wrong
 
 - **`STL1000: Unexpected compiler version`**: LLVM is too old for your Visual Studio. Install a newer LLVM.
 - **`clang-cl` or `cmake` not found**: open a new terminal after installing, so that it sees the new PATH.
+- **`Dependencies are not in the required state.`**: nothing is wrong. The first build says this just before it downloads them.
 - **The download stops**: run `python build.py` again. It goes on where it was.
 - **The game stops**: `play/last_run.log` says what happened last. Please add it to your report, after checking that it holds nothing private.
 

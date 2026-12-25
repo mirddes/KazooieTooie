@@ -5,9 +5,11 @@ counted across all worlds. Where Kazooie's parts are concerned, the rule is that
 behave as in the original game, except where that can't work inside Tooie.
 
 ## How far this version has been tested
-- This exact version has been compiled from this package on Linux. It hasn't been compiled on Windows yet, or played.
-- The version just before it was compiled from this package on Windows and Linux. The Linux build started Tooie and reached Spiral Mountain. The Windows build wasn't started.
-- **Nobody has started a build from this package with both ROMs yet.** What the list below says about Kazooie's side comes from the code and from playing builds made from the development copy of the same source.
+- **This version** was checked by unpacking it fresh, downloading everything and putting the hooks and patches in place. The result matches the development sources. It hasn't been compiled from this package yet. The same sources were compiled in the development copy, on Windows and Linux.
+- The development copy's Windows build was run with both ROMs by scripts, not played by a person. What that covered of the Kazooie start is [below](#the-kazooie-start-save-file-c).
+- The first published version (1204005) was downloaded from GitHub onto a Windows PC, compiled by following the README, and started with both ROMs. The title screen, the lair's lobby and all nine worlds loaded. Each ran for a few seconds with nobody playing, so this shows that they load, not that they can be finished.
+- The README's steps for installing the build tools haven't been tried on a PC without them.
+- **Nobody has played a build made from this package yet.** What the list below says about Kazooie's side comes from the code and from playing builds made from the development copy.
 - Nobody has played either game from start to finish in it.
 
 ## Works
@@ -17,7 +19,35 @@ behave as in the original game, except where that can't work inside Tooie.
 - Mumbo's Mountain is the furthest along: Conga, Chimpy, Juju, the huts, Mumbo and the termite form.
 - 62 kinds of Kazooie's enemies, running their own code.
 - Notes, Jiggies, Jinjos, honeycombs and Mumbo Tokens are saved, and counted on the pause screen.
-- Health upgrades from both games add up, in both games: Honey B's, Kazooie's honeycombs, and the double health picture in the lair. Up to 26. This is new: it builds, but hasn't been tried in play.
+- Health upgrades from both games add up, in both games: Honey B's, Kazooie's honeycombs, and the double health picture in the lair. Up to 26. The totals and the honeycombs on screen were tested with set values, not yet by earning the upgrades in play.
+
+## The Kazooie start (save file C)
+A new file in C asks where to start. Files A and B always start in Tooie.
+The [README](README.md#starting-in-kazooie-use-save-file-c) explains the three choices.
+
+**Seen working, in scripted runs on Windows with both ROMs**
+- The question. After one press of Start in the opening, Banjo is in Kazooie's own Spiral Mountain, can walk, and can use a door.
+- Saving and loading a file begun in Kazooie, in an earlier test build.
+- A new Tooie file in A still starts normally.
+- Bottles talking at one molehill in Mumbo's Mountain.
+- Kazooie's six Spiral Mountain honeycombs move to Tooie's Spiral Mountain if you didn't find them. One of the six was tried, and could be collected.
+
+**Broken**
+- Kazooie's opening crashes if it isn't skipped: in its fifth of seven scenes, Banjo's house, about three and a half minutes in. The cause isn't known.
+- The third scene never says that it is over. It ends a second after its camera stops.
+- A test that put Bottles in the lair's lobby crashed on Linux. That hasn't been seen in play, or explained.
+
+**Unfinished**
+- "Kazooie, then Tooie" can't reach Tooie, because the last battle doesn't exist yet.
+- "Kazooie, Tooie open" has no way back from Tooie's Spiral Mountain to Kazooie's.
+- Bottles doesn't comment on the first swim. The opening's colour tint isn't shown.
+- Kazooie's title sequences aren't started.
+
+**Written, but untried**
+- The opening's last two scenes, and the way from the last one into Spiral Mountain.
+- Bottles' lessons in Spiral Mountain and skipping them, the Quarries, the rock and the bridge sign.
+- Bottles talking at his other nine molehills. All ten were seen in place.
+- The other five moved honeycombs, and changing between the two Spiral Mountains in play.
 
 ## What stands between now and "core features complete"
 
@@ -58,18 +88,17 @@ that simply lie in the level have code **(code)**. What is missing:
 - The last battle: the arena loads, the fight doesn't exist (code). The ending after it doesn't either.
 
 **Starting the game and learning moves**
-- There is no start in Kazooie, no Spiral Mountain of its own to play in, no Bottles and no molehills (code). You start in Tooie with its moves.
-- An early prototype of learning moves exists outside this package. It had an open bug: every move came back after the first change of map. The moves themselves need no work, because Tooie already has them.
+- Both exist now, and are being tried out in save file C. [What is broken and untried](#the-kazooie-start-save-file-c) is above.
 
 **Tooie after Kazooie**
 - Tooie can be played as normal, and its own story isn't changed (inferred; its start was tested, not a whole game).
-- Nothing opens Tooie as a reward for finishing Kazooie. No code for it was found (code), and it needs the last battle first.
+- In a file begun with "Kazooie, then Tooie", beating Gruntilda is what opens Tooie (code). It can't happen until the last battle exists.
 
 ### A sensible order
 1. The witch switches: they use code that exists, and each gives a Jiggy in the lair.
-2. Starting in Kazooie and learning moves.
+2. The opening's crash, then trying out Bottles' lessons.
 3. The worlds, in the order the lair opens them. Each can be a separate contribution.
-4. Furnace Fun, the last battle, then the ending that opens Tooie.
+4. Furnace Fun, the last battle, then the ending.
 
 ## Only jank
 None of these stops you finishing. They come from play notes unless marked.
@@ -83,8 +112,7 @@ None of these stops you finishing. They come from play notes unless marked.
 - Kazooie's short camera views of what a switch or cauldron did are incomplete (code).
 
 ## Extras, not needed for a first version
-- Kazooie's title screen and full cutscenes (being worked on).
-- Starting with Tooie's worlds open and only Kazooie's opening moves.
+- Kazooie's title screen, and its cutscenes other than the opening.
 - Button prompts that show your own keys, a mouse camera, a randomizer.
 - macOS. Linux is built and hardly played.
 

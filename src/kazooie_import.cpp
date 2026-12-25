@@ -29,6 +29,7 @@
 #include "kazooie_pieces.hpp"
 #include "kazooie_voices.hpp"
 #include "kazooie_progress.hpp"
+#include "kazooie_start.hpp"
 #include "librecomp/game.hpp"
 #include "miniz.h"
 #include "recomp.h"
@@ -48,7 +49,6 @@ constexpr uint16_t kLobbyOpaque = 0x14F3;
 constexpr uint16_t kLobbyTranslucent = 0x150B;
 constexpr uint16_t kFirstLayout = 0x71C; // plus the map's number
 constexpr uint8_t kLobbyMap = 0x69;
-constexpr uint8_t kSpiralMountainMap = 0x01;
 
 struct KazooieMap {
     uint8_t map;
@@ -154,7 +154,6 @@ constexpr uint32_t kSectionRowSize = 6;
 constexpr uint32_t kSectionRows = 226;
 constexpr uint32_t kLairWorld = 0x13; // Spiral Mountain and Grunty's Lair
 constexpr uint16_t kTooieLairMap = 0xAD;
-constexpr uint16_t kTooieSpiralMountainMap = 0xAF;
 constexpr uint32_t kCurrentMap = 0x80132DC2;
 constexpr uint32_t kCurrentEntrance = 0x80132DC8;
 constexpr uint32_t kRestartMap = 0x80127050; // where a fall or a death returns to
@@ -169,6 +168,8 @@ constexpr uint32_t kKazooieHeader = 0x38;
 constexpr uint32_t kTooieHeader = 0x50;
 
 bool g_lobby_ready = false;
+constexpr uint32_t kSpiralMountainMap = 0x01;
+constexpr uint16_t kBottles = 0x37A; // at a molehill; never left out of the lobby
 
 uint16_t be16(std::span<const uint8_t> b, size_t off) {
     return static_cast<uint16_t>((b[off] << 8) | b[off + 1]);
@@ -546,10 +547,8 @@ uint16_t tooie_asset_id(uint16_t id) {
 }
 
 uint32_t tooie_map(uint8_t map) {
-    // The lobby takes the place of Tooie's own lair, and for now Kazooie's doors
-    // to Spiral Mountain lead to Tooie's.
+    // The lobby takes the place of Tooie's own lair.
     if (map == kLobbyMap) return kTooieLairMap;
-    if (map == kSpiralMountainMap) return kTooieSpiralMountainMap;
     for (const KazooieMap& entry : kKazooieMaps) {
         if (entry.map == map) return kKazooieMapBase + map;
     }
@@ -683,15 +682,17 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         std::vector<Record> records;
         std::vector<Camera> cameras;
         std::vector<Prop> props;
+        std::vector<RawRecord> places;
         const std::vector<uint8_t> source = read_asset(kazooie, kFirstLayout + map);
         if (tooie_map(static_cast<uint8_t>(map)) < kKazooieMapBase) continue;
-        if (source.empty() || !read_layout(source, records, &cameras, &props)) {
+        if (source.empty() || !read_layout(source, records, &cameras, &props, &places)) {
             std::fprintf(stderr, "[kazooie] layout of map 0x%02X not understood\n",
                          map);
             result.failed++;
             continue;
         }
-        enemy_records(map, records);
+        if (map == kSpiralMountainMap) remember_mountain(records);
+        enemy_records(map, records, std::move(places));
         if (!piece_on("cameras")) cameras.clear();
         std::vector<Record> converted = convert_records(records, tooie_map, cameras);
         // convert_records has the placed objects already. This adds the notes.
@@ -725,9 +726,10 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
     std::vector<Camera> cameras;
     const std::vector<uint8_t> lobby = read_asset(kazooie, kFirstLayout + kLobbyMap);
     std::vector<Prop> props;
-    if (read_layout(lobby, records, &cameras, &props)) {
+    std::vector<RawRecord> places;
+    if (read_layout(lobby, records, &cameras, &props, &places)) {
         read_door_views(kLobbyMap, lobby);
-        enemy_records(kLobbyMap, records);
+        enemy_records(kLobbyMap, records, std::move(places));
         if (!piece_on("cameras")) cameras.clear();
         std::vector<Record> converted = convert_lobby(records, tooie_map, cameras);
         add_lair_records(kLobbyMap, records, converted);
@@ -750,7 +752,8 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         while (packed.size() > room) {
             const auto object = std::find_if(
                 converted.rbegin(), converted.rend(), [](const Record& record) {
-                    return record.category == kEntranceCategory && record.id >= kActorBase;
+                    return record.category == kEntranceCategory && record.id >= kActorBase &&
+                           record.id != kActorBase + kBottles;
                 });
             if (object == converted.rend()) break;
             std::fprintf(stderr, "[kazooie] no room in the lobby for object 0x%X\n",
@@ -829,6 +832,7 @@ void import_if_present(const std::filesystem::path& folder) {
     const std::span<const uint8_t> loaded = recomp::get_rom();
     std::vector<uint8_t> tooie{loaded.begin(), loaded.end()};
     start_pieces(rom);
+    allow_starts();
     const ImportResult result = import_levels(tooie, rom);
     if (result.models != 0) recomp::set_rom_contents(std::move(tooie));
     g_lobby_ready = result.lobby;

@@ -891,6 +891,23 @@ Actor *actorArray_findClosestActorFromActorId(f32 position[3], enum actor_e acto
     return NULL;
 }
 
+s32 actorArray_actorCount(enum actor_e actor_id) {
+    Actor *begin;
+    Actor *end;
+    Actor *i_actor;
+    s32 var_v1;
+
+    var_v1 = 0;
+    begin = suBaddieActorArray->data;
+    end = begin + suBaddieActorArray->cnt;
+    for(i_actor = begin; i_actor < end; i_actor++){
+        if ((actor_id == i_actor->modelCacheIndex) && !i_actor->despawn_flag) {
+            var_v1 += 1;
+        }
+    }
+    return var_v1;
+}
+
 Actor *actorArray_findActorFromActorId(enum actor_e actor_id) {
     Actor *begin;
     Actor *end;

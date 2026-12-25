@@ -14,6 +14,8 @@
 #include "../kazooie_dialog.hpp"
 #include "../kazooie_import.hpp"
 #include "../kazooie_save.hpp"
+#include "../kazooie_scenes.hpp"
+#include "collectables.hpp"
 #include "lair.hpp"
 #include "lair_game.hpp"
 #include "lair_progress.hpp"
@@ -176,9 +178,6 @@ bool arrive(Game& game, uint32_t here, uint8_t map, uint32_t entrance) {
 void read_door_views(uint32_t map, std::span<const uint8_t> layout) {
     // A view that stays put: 01 number(2) 02 02, 01 position, 02 angles, 00.
     constexpr size_t kSize = 32;
-    const bool wanted = std::any_of(kScenes.begin(), kScenes.end(),
-                                    [&](const Scene& s) { return s.map == map; });
-    if (!wanted) return;
     for (size_t at = 0; at + kSize <= layout.size(); at++) {
         const auto node = layout.subspan(at, kSize);
         if (node[0] != 1 || node[1] != 0 || node[3] != 2 || node[4] != 2 ||
@@ -197,6 +196,19 @@ void read_door_views(uint32_t map, std::span<const uint8_t> layout) {
                          view.angles.y, view.angles.z);
         }
     }
+}
+
+bool still_view(uint32_t map, uint32_t number, float position[3], float angles[3]) {
+    const auto found = g_views.find({map, number});
+    if (found == g_views.end()) return false;
+    const View& view = found->second;
+    position[0] = view.at.x;
+    position[1] = view.at.y;
+    position[2] = view.at.z;
+    angles[0] = view.angles.x;
+    angles[1] = view.angles.y;
+    angles[2] = view.angles.z;
+    return true;
 }
 
 void expect_door_scene(uint8_t* rdram, uint32_t picture) {
@@ -604,4 +616,8 @@ extern "C" void tooie_kz_view(uint8_t* rdram, recomp_context* ctx) {
     tooie::kazooie::update_lair_water(rdram, ctx);
     tooie::kazooie::update_door_scene(rdram, ctx, position, angles);
     tooie::kazooie::update_switch_jiggies(rdram, ctx);
+    tooie::kazooie::update_moved_honeycombs(rdram, ctx);
+    if (tooie::kazooie::player_in_room(rdram)) {
+        tooie::kazooie::update_scenes(rdram, ctx, position, angles);
+    }
 }

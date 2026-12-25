@@ -16,7 +16,7 @@ the N64's memory. This project leaves that code alone except for **hooks**: sing
 in front of an instruction. Through them, when a Kazooie ROM is present:
 
 1. `src/kazooie_import.cpp` reads the ROM at start-up, converts Kazooie's levels, models, sprites and object lists to Tooie's formats, and adds them to Tooie's in memory.
-2. Tooie loads them as if they were its own maps. Kazooie's map *m* becomes Tooie's map `0x2900 + m`. Two take the place of Tooie's own: the lair's lobby is `0xAD`, and doors to Spiral Mountain lead to Tooie's, `0xAF`.
+2. Tooie loads them as if they were its own maps. Kazooie's map *m* becomes Tooie's map `0x2900 + m`. The lair's lobby takes the place of Tooie's own map `0xAD`. Kazooie's Spiral Mountain is `0x2901`, and Tooie's is still `0xAF`.
 3. When Tooie makes an object, `src/kazooie_actors.cpp` answers with ours. Objects are C++ functions that Tooie calls each frame.
 
 Without a Kazooie ROM, all of it does nothing and you have plain Banjo-Tooie: Recompiled.
@@ -35,15 +35,18 @@ Without a Kazooie ROM, all of it does nothing and you have plain Banjo-Tooie: Re
 | `src/kazooie_audio`, `kazooie_synth`, `kazooie_voices` | music and sounds, played from the ROM |
 | `src/kazooie_dialog`, `kazooie_text` | talking; the words come from the ROM |
 | `src/kazooie_save`, `kazooie_progress`, `kazooie_pause` | what is saved and counted |
+| `src/kazooie_start`, `kazooie_scenes` | the ways to begin a new file, and Kazooie's opening. `kAsks` says which save files ask |
+| `src/kazooie_enemies/decomp/cutscenes/` | Kazooie's own code for the opening's scenes |
 | `include/` | the functions that hooks may call |
 | `patches/banjo-tooie-recompiled.patch` | our changes to Banjo-Tooie: Recompiled's own files: the hooks and a few calls |
+| `patches/lib/` | our changes to its libraries, on top of the patches it has for them |
 | `docs/` | [porting a world](docs/porting-a-world.md), [Tooie's level layout format](docs/tooie-layout-format.md) |
 
 ## Making a change
 1. `python build.py` once.
 2. Edit files in `src/` or `include/`, then run `python build.py` again. It compiles only what changed.
 3. New `.cpp` files need a line in `build-tree/CMakeLists.txt` (C files among the enemies don't).
-4. That file, `banjotooie.us.toml` and everything else of Banjo-Tooie: Recompiled's are edited **inside `build-tree/`**. Then run `python tools/refresh.py build-tree`, which puts your changes into the patch.
+4. That file, `banjotooie.us.toml` and everything else of Banjo-Tooie: Recompiled's are edited **inside `build-tree/`**, and so are the libraries in `build-tree/lib/`. Then run `python tools/refresh.py build-tree`, which puts your changes into the patches.
 5. `python tools/check_package.py` before you commit.
 
 Both ways of editing work, but don't mix them: `refresh.py` makes `src/` and `include/` equal
@@ -80,6 +83,8 @@ All are off unless you set them in the environment before `python play.py`.
 | `KT_OFF=music,enemies` | leaves out parts, to find which one is at fault: `models`, `collectables`, `music`, `dialogue`, `mumbo`, `mountain`, `cameras`, `enemies` |
 | `KT_ENEMIES_OFF=snowman,crab` | leaves out enemies, by file name |
 | `KT_LISTDOORS=1` | logs every door between maps |
+| `KT_SCENE_LOG=1` | logs the opening's scene, time and camera |
+| `KT_LIST_BOTTLES=1` | logs where Bottles and the moved honeycombs are |
 | `BT_WARP=AD:1@17` | goes to a map (hex) and entrance after so many seconds |
 
 `BT_WARP`, `BT_POS`, `BT_AUTOPAD` and the rest are described in `build-tree/src/test_harness.cpp`.

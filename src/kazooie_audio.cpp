@@ -144,11 +144,17 @@ struct Tune {
     bool ends_at_zero = false;
 };
 
+struct Layers {
+    int mask = -1; // -1 leaves the instruments as they are
+    float seconds = 3.0f;
+};
+
 struct State {
     std::unique_ptr<audio::Synth> synth;
     std::vector<std::vector<uint8_t>> songs;
 
     uint8_t map = 0;
+    Layers asked; // by the room's own code
     bool started = false;
     double waited = 0.0;
     bool under_water = false;
@@ -277,11 +283,6 @@ Mix room_mix(int map, const RoomMusic& room, const Spot& p) {
     }
     return mix;
 }
-
-struct Layers {
-    int mask = -1; // -1 leaves the instruments as they are
-    float seconds = 3.0f;
-};
 
 // Which of a tune's 16 channels play where the player stands.
 Layers room_layers(int map, const Spot& p, bool wet) {
@@ -580,6 +581,7 @@ void update_audio(uint8_t* rdram) {
             for (int slot = 0; slot < audio::kSongSlots; slot++) stop_slot(slot);
         }
         g.map = map;
+        g.asked = {};
         g.started = false;
         g.waited = 0.0;
         g.room_replaced = false;
@@ -623,8 +625,9 @@ void update_audio(uint8_t* rdram) {
                 g.tunes[slot].ends_at_zero = mix.second == 0;
             }
         }
-        set_layers(room_layers(g.map, spot, g.under_water), dt);
+        if (g.asked.mask < 0) set_layers(room_layers(g.map, spot, g.under_water), dt);
     }
+    set_layers(g.asked, dt);
     for (int slot = 0; slot < audio::kSongSlots; slot++) {
         step_volume(slot, dt);
         if (slot > 0 && g.tunes[slot].track >= 0 && !g.synth->song_playing(slot)) {
@@ -689,6 +692,11 @@ void room_music(int track) {
         g.started = false;
         g.waited = 1.0;
     }
+}
+
+void room_channels(int mask, float seconds) {
+    std::lock_guard lock{g_mutex};
+    g.asked = {mask, std::max(seconds, kFrame)};
 }
 
 void quiet_music(bool quiet, int step) {

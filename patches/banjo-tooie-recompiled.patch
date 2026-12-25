@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 51065c7454188b6ca53be01e29a4e4888059ef6c..b26a2e44574ead2dfb40749f62aef130e405157a 100644
+index 51065c7454188b6ca53be01e29a4e4888059ef6c..2461cac10a4a6012744b1572caf0e59ccd6817ab 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -102,6 +102,7 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
@@ -10,7 +10,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..b26a2e44574ead2dfb40749f62aef130
  
  set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/cutscene_skip.cpp
-@@ -114,6 +115,72 @@ set(SOURCES
+@@ -114,6 +115,75 @@ set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/breegull_trace.cpp
      ${CMAKE_SOURCE_DIR}/src/breegull_config.cpp
      ${CMAKE_SOURCE_DIR}/src/register_overlays.cpp
@@ -64,6 +64,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..b26a2e44574ead2dfb40749f62aef130
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_health.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/loose_items.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mud_hut.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/moved_honeycombs.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mumbo_token.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/music_note.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/note_door.cpp
@@ -77,13 +78,15 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..b26a2e44574ead2dfb40749f62aef130
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_progress.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_rooms.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_save.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_scenes.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_start.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_synth.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_text.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_voices.cpp
      ${CMAKE_SOURCE_DIR}/src/rom_decompression.cpp
      ${CMAKE_SOURCE_DIR}/src/test_harness.cpp
      ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
-@@ -298,7 +365,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
+@@ -298,7 +368,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
  set(RECOMP_FRONTEND_RT64_PATH ${RT64_DIR})
  add_subdirectory(${RECOMPFRONTEND_DIR} ${CMAKE_BINARY_DIR}/RecompFrontend)
  
@@ -94,7 +97,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..b26a2e44574ead2dfb40749f62aef130
      recompui
      recompinput
 diff --git a/banjotooie.us.toml b/banjotooie.us.toml
-index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4aca827a715424e7687f7b4bd1068ca5887cded9 100644
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4c4b6fd34e6bc60534fac5a7dcc3ee7b62eff8dc 100644
 --- a/banjotooie.us.toml
 +++ b/banjotooie.us.toml
 @@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
@@ -106,7 +109,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4aca827a715424e7687f7b4bd1068ca5
  
  # func_80098BA8 is the verified player draw wrapper, so its entry and exit
  # bracket exactly the draws belonging to one player. The identity comes from
-@@ -732,3 +732,527 @@ func = "sumole_entrypoint_16"
+@@ -732,3 +732,573 @@ func = "sumole_entrypoint_16"
  before_vram = 0x80801AA0
  text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
  
@@ -634,22 +637,69 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..4aca827a715424e7687f7b4bd1068ca5
 +func = "sccustom_banjo_entrypoint_2"
 +before_vram = 0x80800400
 +text = "tooie_kz_health_length(rdram, ctx);"
++
++# Three ways to begin a new file (src/kazooie_start.cpp)
++[[patches.hook]] # the file select: a file has been chosen
++func = "func_8080413C_chgameselect"
++before_vram = 0x8080413C
++text = "if (tooie_kz_file_chosen(rdram, ctx)) return;"
++
++[[patches.hook]] # its second list opens
++func = "func_80804B4C_chgameselect"
++before_vram = 0x80804B4C
++text = "if (tooie_kz_start_menu(rdram, ctx)) return;"
++
++[[patches.hook]] # a line of it is picked
++func = "func_80804BB4_chgameselect"
++before_vram = 0x80804BB4
++text = "if (tooie_kz_start_picked(rdram, ctx)) return;"
++
++[[patches.hook]] # or it is left
++func = "func_80804BF4_chgameselect"
++before_vram = 0x80804BF4
++text = "tooie_kz_start_cancelled(rdram, ctx);"
++
++[[patches.hook]] # the file select has settled on one of Tooie's opening scenes
++func = "func_80803888_chgameselect"
++before_vram = 0x80803888
++text = "tooie_kz_start_room(rdram, ctx);"
++
++[[patches.hook]] # and its room (a0, entrance a1) is about to open
++func = "func_80800738_gcfrontend"
++before_vram = 0x808007AC
++text = "tooie_kz_open_room(rdram, ctx);"
++
++[[patches.hook]]
++func = "_gldbstring_entrypoint_1"
++before_vram = 0x80088720
++text = "if (tooie_kz_start_words(rdram, ctx)) return;"
++
++[[patches.hook]] # every new game has just been given its moves
++func = "func_800C6E60"
++before_vram = 0x800C7000
++text = "tooie_kz_starting_moves(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_800A7990"
++before_vram = 0x800A7990
++text = "tooie_kz_leave_room(rdram, ctx);"
 diff --git a/include/tooie_recomp.h b/include/tooie_recomp.h
-index f31249a3398fce0f864f477b7efc1643e52f3648..cc6ac1d89fe4b671908cf3092e193619df57c81e 100644
+index f31249a3398fce0f864f477b7efc1643e52f3648..55737eedc9a475846a931413f3bf8f42406c6ca0 100644
 --- a/include/tooie_recomp.h
 +++ b/include/tooie_recomp.h
-@@ -10,6 +10,11 @@
+@@ -8,6 +8,12 @@
+ #include <stdint.h>
+ 
  #include "recomp.h"
- #include "tooie_camera_options.h"
- #include "tooie_breegull_controls.h"
 +#include "tooie_kazooie.h"
 +#include "tooie_kazooie_audio.h"
 +#include "tooie_kazooie_dialog.h"
 +#include "tooie_kazooie_forms.h"
 +#include "tooie_kazooie_lair.h"
++#include "tooie_kazooie_start.h"
+ #include "tooie_camera_options.h"
+ #include "tooie_breegull_controls.h"
  
- #ifdef __cplusplus
- extern "C" {
 diff --git a/src/breegull_trace.cpp b/src/breegull_trace.cpp
 index 524cc074a9a19b2ca17ab3790c34ef7d29770672..8906f369fdf40c1f9130fab4d006fe8112aebcf2 100644
 --- a/src/breegull_trace.cpp
@@ -753,21 +803,22 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
  
      // recompui requires a primary font and the project stylesheet under
 diff --git a/src/recomp_api.cpp b/src/recomp_api.cpp
-index ff85e208e846d1781aaf1e6278a8a809049aee71..6764fecd5dcb6409b596eed0b15fc45a6133699c 100644
+index ff85e208e846d1781aaf1e6278a8a809049aee71..a05519be08136cc417201092ef5e95daff2790e3 100644
 --- a/src/recomp_api.cpp
 +++ b/src/recomp_api.cpp
-@@ -40,6 +40,10 @@
+@@ -40,6 +40,11 @@
  
  #include "funcs.h"
  #include "recomp.h"
 +#include "kazooie_actors.hpp"
 +#include "kazooie_audio.hpp"
 +#include "kazooie_enemies/enemies.hpp"
++#include "kazooie_scenes.hpp"
 +#include "kazooie_import.hpp"
  #include "register_overlays.hpp"
  #include "tooie_recomp.h"
  #include "tooie_visibility.hpp"
-@@ -427,6 +431,9 @@ extern "C" void tooie_audio_stats(uint64_t* in_frames, uint64_t* dropped_out,
+@@ -427,6 +432,9 @@ extern "C" void tooie_audio_stats(uint64_t* in_frames, uint64_t* dropped_out,
                                    uint32_t* out_rate);
  extern uint64_t total_vis;
  
@@ -777,7 +828,7 @@ index ff85e208e846d1781aaf1e6278a8a809049aee71..6764fecd5dcb6409b596eed0b15fc45a
  extern "C" void tooie_yield_pending_sound(uint8_t* rdram, recomp_context* ctx) {
      // `s3` counts the entries this pass refused, i.e. the work still pending.
      // When it is zero the sweep is about to return, so there is nothing to wait
-@@ -434,6 +441,7 @@ extern "C" void tooie_yield_pending_sound(uint8_t* rdram, recomp_context* ctx) {
+@@ -434,6 +442,7 @@ extern "C" void tooie_yield_pending_sound(uint8_t* rdram, recomp_context* ctx) {
      if (ctx->r19 == 0) {
          return;
      }
@@ -785,7 +836,7 @@ index ff85e208e846d1781aaf1e6278a8a809049aee71..6764fecd5dcb6409b596eed0b15fc45a
      static uint32_t yields = 0;
      g_sound_release_yields.fetch_add(1, std::memory_order_relaxed);
      if (yields == 64U) {
-@@ -719,6 +727,10 @@ extern "C" recomp_func_t* tooie_lookup_func(int32_t vram) {
+@@ -719,6 +728,10 @@ extern "C" recomp_func_t* tooie_lookup_func(int32_t vram) {
              static_cast<uint32_t>(vram), caller - image_base);
          std::fflush(stderr);
      }
@@ -796,17 +847,18 @@ index ff85e208e846d1781aaf1e6278a8a809049aee71..6764fecd5dcb6409b596eed0b15fc45a
      return get_function(vram);
  }
  
-@@ -2017,6 +2029,9 @@ extern "C" void tooie_rt64_begin_frame(uint8_t* rdram, recomp_context* ctx) {
+@@ -2017,6 +2030,10 @@ extern "C" void tooie_rt64_begin_frame(uint8_t* rdram, recomp_context* ctx) {
      // BT_POKE / BT_WARP / BT_POS (src/test_harness.cpp): once per game frame, on
      // the game thread. A single null check when none of them is set.
      tooie::harness::on_frame(rdram, ctx);
 +    tooie::kazooie::update_audio(rdram);
 +    tooie::kazooie::update_forms(rdram, ctx);
 +    tooie::kazooie::update_enemies(rdram, ctx);
++    tooie::kazooie::update_empty_scene(rdram, ctx);
      update_repro_player_and_map(rdram);
      g_bt_rt64_map.store(g_frame_repro.map, std::memory_order_relaxed);
      // Runs before the RT64 gate on purpose: pacing is game timing, not metadata.
-@@ -4389,6 +4404,8 @@ extern "C" void tooie_register_loaded_overlay(uint8_t* rdram,
+@@ -4389,6 +4406,8 @@ extern "C" void tooie_register_loaded_overlay(uint8_t* rdram,
              overlay_index, code_base);
          std::abort();
      }
@@ -815,7 +867,7 @@ index ff85e208e846d1781aaf1e6278a8a809049aee71..6764fecd5dcb6409b596eed0b15fc45a
  }
  
  extern "C" void tooie_unregister_loaded_overlay(uint8_t* rdram,
-@@ -4732,6 +4749,12 @@ extern "C" void recomp_syscall_handler(uint8_t* rdram, recomp_context* ctx,
+@@ -4732,6 +4751,12 @@ extern "C" void recomp_syscall_handler(uint8_t* rdram, recomp_context* ctx,
      const uint32_t target_address =
          MEM_W(syscall_entry_offset, entrypoint_table);
  

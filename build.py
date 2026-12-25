@@ -18,8 +18,8 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
-from common import (COMMIT, EXE, GIT_ENV, HOOK_TOOL, OWN_FOLDERS, PATCH, ROOT,  # noqa: E402
-                    TREE, UPSTREAM, git, upstream_files, write_if_changed)
+from common import (COMMIT, EXE, GIT_ENV, HOOK_TOOL, LIBRARY_PATCHES,  # noqa: E402
+                    OWN_FOLDERS, PATCH, ROOT, TREE, UPSTREAM, git, upstream_files, write_if_changed)
 
 STAMP = TREE / ".kazooietooie.json"
 
@@ -49,6 +49,25 @@ def download():
                       stdout=subprocess.DEVNULL).returncode != 0:
         if subprocess.run(setup, cwd=str(TREE), env=GIT_ENV).returncode != 0:
             sys.exit("The libraries could not be prepared. See the messages above.")
+
+
+def patch_libraries():
+    """Puts patches/lib/ on the libraries. A copy of each patch is kept in
+    build-tree/, to take the old one off again when it has changed."""
+    done = TREE / "build" / "kazooietooie-lib"
+    names = {path.name for folder in (LIBRARY_PATCHES, done) if folder.is_dir()
+             for path in folder.glob("*.patch")}
+    for name in sorted(names):
+        ours, applied = LIBRARY_PATCHES / name, done / name
+        library = TREE / "lib" / name[:-len(".patch")]
+        if ours.exists() and digest(ours) == digest(applied):
+            continue
+        if applied.exists():
+            git("apply", "--reverse", "--whitespace=nowarn", applied, cwd=library)
+            applied.unlink()
+        if ours.exists():
+            git("apply", "--whitespace=nowarn", ours, cwd=library)
+            write_if_changed(applied, ours.read_bytes())
 
 
 def add_hooks():
@@ -170,6 +189,7 @@ def main():
     if shutil.which("git") is None:
         sys.exit("Git is not installed. See README.md.")
     download()
+    patch_libraries()
     add_project(options.discard)
     if options.prepare:
         print("Ready to compile in %s" % TREE)

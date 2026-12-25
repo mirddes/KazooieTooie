@@ -17,7 +17,8 @@ void register_enemies();
 
 // The records of a Kazooie map as read_layout gives them, before they are
 // converted: where its enemies may walk, and what is set for each of them.
-void enemy_records(uint32_t kazooie_map, const std::vector<Record>& records);
+void enemy_records(uint32_t kazooie_map, const std::vector<Record>& records,
+                   std::vector<RawRecord> places);
 
 // Tooie has room for 200 objects at once. Leaves out the last enemies of a
 // converted layout if it comes too close to that. Returns how many.

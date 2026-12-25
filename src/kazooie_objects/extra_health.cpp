@@ -16,9 +16,10 @@ namespace {
 // Three bytes for each form: an icon, the health and the most there can be.
 constexpr uint32_t kTable = 0x8011B640;
 constexpr uint32_t kForms = 20;
+constexpr uint32_t kBanjoForm = 1;
 // Honey B's upgrades leave this form alone (func_800D4F9C), so Kazooie's do too.
 constexpr uint32_t kNeverUpgraded = 2;
-constexpr uint32_t kShownForm = 0x80117096; // whose health the counter shows
+constexpr uint32_t kCurrentForm = 0x8008FD48;
 constexpr uint32_t kLoadSprite = 0x800D674C; // (asset)
 constexpr uint32_t kPlaySound = 0x800C3E88;
 constexpr int kGuhHuh = 0x3EA; // enum sfx_e
@@ -50,9 +51,13 @@ uint32_t most_health(uint32_t form, const Upgrades& upgrades) {
 
 // Whether a counter of `total` is the player's doubled health, and not that of a
 // form that is never upgraded or of something else.
-bool shows_doubled(uint8_t* rdram, uint32_t total) {
-    const uint32_t form = MEM_BU(0, static_cast<gpr>(static_cast<int32_t>(kShownForm)));
-    return g_applied.doubled && form < kForms && form != kNeverUpgraded &&
+bool shows_doubled(uint8_t* rdram, recomp_context* ctx, uint32_t total) {
+    if (!g_applied.doubled) return false;
+    Game game(rdram, ctx);
+    game.call(kCurrentForm);
+    uint32_t form = static_cast<uint32_t>(game.result());
+    if (form == 9) form = 1; // as func_800D4E7C does
+    return form < kForms && form != kNeverUpgraded &&
            g_tooie_most[form] != 0 && total == most_health(form, g_applied);
 }
 
@@ -129,6 +134,13 @@ void gain_health(Game& game) {
     game.call(kPlaySound, kazooie_sound(kGuhHuh));
 }
 
+int most_health(uint8_t* rdram) { return MEM_BU(2, entry(kBanjoForm)); }
+
+void fill_health(uint8_t* rdram) {
+    if (MEM_BU(1, entry(kBanjoForm)) == 0) return;
+    MEM_B(1, entry(kBanjoForm)) = MEM_B(2, entry(kBanjoForm));
+}
+
 void update_health(uint8_t* rdram) {
     g_counted.doubled = save().flag(kDoubleHealth);
     if (g_counted != g_applied || g_fill) {
@@ -172,7 +184,7 @@ extern "C" void tooie_kz_most_health(uint8_t*, recomp_context* ctx) {
 extern "C" void tooie_kz_health_row(uint8_t* rdram, recomp_context* ctx) {
     g_red = 0;
     const uint32_t total = static_cast<uint32_t>(ctx->r17);
-    if (!shows_doubled(rdram, total)) return;
+    if (!shows_doubled(rdram, ctx, total)) return;
     const uint32_t row = total / 2;
     const uint32_t full = static_cast<uint32_t>(ctx->r19);
     if (full > row) g_red = full - row;
@@ -182,7 +194,7 @@ extern "C" void tooie_kz_health_row(uint8_t* rdram, recomp_context* ctx) {
 // How long that row is, from the total in r2.
 extern "C" void tooie_kz_health_length(uint8_t* rdram, recomp_context* ctx) {
     const uint32_t total = static_cast<uint32_t>(ctx->r2);
-    if (shows_doubled(rdram, total)) ctx->r2 = static_cast<int32_t>(total / 2);
+    if (shows_doubled(rdram, ctx, total)) ctx->r2 = static_cast<int32_t>(total / 2);
 }
 
 // Honeycomb r16 is about to be drawn with the picture in r5.

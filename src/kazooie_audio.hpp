@@ -40,6 +40,9 @@ bool tune_playing(int track);
 // Replaces the room's music until the map changes or room_music(-1). Like
 // func_8025A1A8. Used for bosses and minigames.
 void room_music(int track);
+// Which of the 16 instruments of the room's music play, until the map changes, and
+// how long the change takes. Like musicSlot_stepToChannelMask.
+void room_channels(int mask, float seconds);
 // Fades the room's music and tunes down, and back with full = true.
 void quiet_music(bool quiet, int step = 4000);
 // The speed of the room's music in beats a minute, such as for a timer.

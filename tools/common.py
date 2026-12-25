@@ -10,6 +10,9 @@ if sys.version_info < (3, 8):
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TREE = ROOT / "build-tree"
 PATCH = ROOT / "patches" / "banjo-tooie-recompiled.patch"
+# Our changes to the libraries in build-tree/lib/, one file for each library. They go
+# on top of the patches that Banjo-Tooie: Recompiled has for the same libraries.
+LIBRARY_PATCHES = ROOT / "patches" / "lib"
 UPSTREAM = "https://github.com/Vidanox/BanjoTooieRecompiled"
 COMMIT = "b5c4b5fcd6abb0f217bddf942a99eb0043f2bade"
 EXE = TREE / "build-cmake" / ("KazooieTooie.exe" if os.name == "nt" else "KazooieTooie")

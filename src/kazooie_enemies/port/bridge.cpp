@@ -12,6 +12,7 @@
 #include <functional>
 #include <iterator>
 #include <map>
+#include <numbers>
 #include <set>
 #include <string>
 #include <string_view>
@@ -31,10 +32,13 @@
 #include "../../kazooie_models.hpp"
 #include "../../kazooie_notes.hpp"
 #include "../../kazooie_objects/collectables.hpp"
+#include "../../kazooie_objects/extra_health.hpp"
 #include "../../kazooie_objects/game_call.hpp"
+#include "../../kazooie_objects/lair_game.hpp"
 #include "../../kazooie_objects/object_tools.hpp"
 #include "../../kazooie_pieces.hpp"
 #include "../../kazooie_save.hpp"
+#include "../../kazooie_scenes.hpp"
 #include "../enemies.hpp"
 #include "tooie_recomp.h"
 
@@ -58,8 +62,6 @@ constexpr uint32_t kAnimationPlayback = 0x8008B134;
 constexpr uint32_t kAnimationSeconds = 0x8008B1BC;
 constexpr uint32_t kAnimationStart = 0x8008B064;
 constexpr uint32_t kAnimationTimer = 0x8008B10C;
-constexpr uint32_t kDrawSolid = 0x80101870;
-constexpr uint32_t kDrawSeeThrough = 0x801018A4;
 constexpr uint32_t kLoadModel = 0x800D674C;
 constexpr uint32_t kReleaseModel = 0x800D62E4;
 constexpr uint32_t kDrawModel = 0x800DE448;
@@ -80,13 +82,19 @@ constexpr uint32_t kStateGroup = 0x8009CBDC; // (player, state)
 constexpr uint32_t kPlayerHealth = 0x800A1718;
 constexpr uint32_t kHurtPlayer = 0x80090494; // (kind of hurt, where from)
 constexpr uint32_t kUsualHurt = 5;
+constexpr uint32_t kGiveItem = 0x800F7664; // (player, item, how many)
+constexpr uint32_t kHeldFrames = 0x800799E0; // of each button, 38 bytes a controller
 constexpr uint32_t kDropPrize = 0x800858F8; // (which, position): it bounces out
 constexpr uint32_t kOneHoneycomb = 3;
 // Its data.
 constexpr uint32_t kCurrentMap = 0x80132DC2;
+constexpr uint32_t kCurrentEntrance = 0x80132DC8;
 constexpr uint32_t kPlayers = 0x80135490;
 constexpr uint32_t kPlayerYaw = 0xF8; // of a player, a pointer to it
 constexpr uint32_t kCameraPointer = 0x8012D500;
+constexpr uint32_t kCameraAngles = 0x18; // from there: pitch, yaw, roll
+constexpr uint32_t kTextBoxes = 0x801289D0; // of the conversation, two pointers
+constexpr uint32_t kTextBoxSpeed = 0x80087B80;
 // Of an object.
 constexpr uint32_t kPitch = 0x44;
 constexpr uint32_t kRoll = 0x4C;
@@ -128,6 +136,7 @@ struct Kind {
 };
 std::vector<Kind> g_kinds;
 std::map<uint32_t, std::vector<Record>> g_records;
+std::map<uint32_t, std::vector<RawRecord>> g_places;
 bool g_ready = false;
 
 uint32_t g_map = 0; // Tooie's number
@@ -150,9 +159,11 @@ std::map<uint32_t, Seen> g_seen; // by marker
 struct Ended {
     int token;
     int text;
-    int answer;
+    int answer; // or the number of a point in the middle
+    bool over;
 };
 std::vector<Ended> g_ended;
+bool g_talking = false; // one of these objects says what is on the screen
 
 gpr guest(uint32_t address) { return static_cast<int32_t>(address); }
 uint32_t word_of(gpr value) { return static_cast<uint32_t>(value); }
@@ -293,6 +304,12 @@ void enter_map() {
     g_seen.clear();
     kz_new_map();
     kz_forget_areas();
+    kz_forget_nodes();
+    const auto places = g_places.find(current_kazooie_map(g_rdram));
+    if (places != g_places.end()) {
+        for (const RawRecord& place : places->second) kz_node(place.data());
+    }
+    kz_nodes_done();
     const auto records = g_records.find(current_kazooie_map(g_rdram));
     if (records == g_records.end()) return;
     for (const Record& record : records->second) {
@@ -322,6 +339,9 @@ const Record* record_of(uint32_t kazooie_id, const float at[3]) {
     }
     return nullptr;
 }
+
+// At a molehill (0x37A), or in Spiral Mountain (0x12B).
+bool is_bottles(uint32_t kazooie_id) { return kazooie_id == 0x37A || kazooie_id == 0x12B; }
 
 Kind* kind_of(uint32_t kazooie_id) {
     const auto it = std::ranges::find_if(
@@ -361,7 +381,8 @@ void init(uint8_t* rdram, recomp_context* ctx) {
                      kind->kz.name, id, at[0], at[1], at[2]);
     }
     const int number = kz_attach(id, marker, at, yaw,
-                                 record != nullptr ? record->radius : 0, scale);
+                                 record != nullptr ? record->radius : 0, scale,
+                                 record != nullptr ? static_cast<int>(record->last_word >> 20) : 0);
     MEM_W(actor::kNumber, actor) = number;
 }
 
@@ -565,7 +586,16 @@ void register_enemies() {
     std::fprintf(stderr, "[enemies] %d of %zu kinds ready\n", count, g_kinds.size());
 }
 
-void enemy_records(uint32_t kazooie_map, const std::vector<Record>& records) {
+void enemy_records(uint32_t kazooie_map, const std::vector<Record>& records,
+                   std::vector<RawRecord> places) {
+    static const bool listed = std::getenv("KT_LIST_BOTTLES") != nullptr; // for tests
+    for (const Record& record : records) {
+        if (!listed || record.category != 6 || !is_bottles(record.id)) continue;
+        std::fprintf(stderr, "[bottles] map 0x%02X: 0x%X, lesson 0x%X, at %d,%d,%d\n",
+                     kazooie_map, record.id, record.radius, record.position[0],
+                     record.position[1], record.position[2]);
+    }
+    g_places[kazooie_map] = std::move(places);
     std::vector<Record>& kept = g_records[kazooie_map];
     kept.clear();
     std::ranges::copy_if(records, std::back_inserter(kept), [](const Record& record) {
@@ -579,12 +609,16 @@ int fit_enemies(std::vector<Record>& converted) {
         return record.category == 6;
     });
     int out = 0;
-    for (size_t i = converted.size(); i-- > 0 && objects - out > kMostPlaced;) {
-        const uint32_t id = converted[i].id;
-        const Kind* const kind = id < kActorBase ? nullptr : kind_of(id - kActorBase);
-        if (converted[i].category != 6 || kind == nullptr || !kind->on) continue;
-        converted.erase(converted.begin() + static_cast<std::ptrdiff_t>(i));
-        out++;
+    // Bottles is only left out when there is nobody else to leave out.
+    for (const bool bottles_too : {false, true}) {
+        for (size_t i = converted.size(); i-- > 0 && objects - out > kMostPlaced;) {
+            const uint32_t id = converted[i].id;
+            const Kind* const kind = id < kActorBase ? nullptr : kind_of(id - kActorBase);
+            if (converted[i].category != 6 || kind == nullptr || !kind->on) continue;
+            if (!bottles_too && is_bottles(id - kActorBase)) continue;
+            converted.erase(converted.begin() + static_cast<std::ptrdiff_t>(i));
+            out++;
+        }
     }
     if (out != 0) std::fprintf(stderr, "[enemies] no room for %d in a layout\n", out);
     return out;
@@ -600,7 +634,9 @@ void update_enemies(uint8_t* rdram, recomp_context* ctx) {
     g_new_objects = false;
     const bool in_kazooie = current_kazooie_map(rdram) != 0;
     if (!in_kazooie && !testing) return;
-    if (MEM_W(0, guest(kPlayers)) == 0) return;
+    // Kazooie's cutscenes have rooms of their own, with nobody to play in them.
+    const bool empty_scene = !player_in_room(rdram);
+    if (empty_scene && !cutscene_map(rdram)) return;
 
     const std::set<int> alive = living_enemies();
     for (int number = kz_next(0); number != 0; number = kz_next(number)) {
@@ -609,10 +645,16 @@ void update_enemies(uint8_t* rdram, recomp_context* ctx) {
     const float seconds = run(kFrameSeconds, nullptr, 0).number;
     if (testing && (in_kazooie || map == 0xAD)) test_enemies(seconds);
     // Objects stand still in menus and conversations, and then so do these.
-    if (!g_ran && !alive.empty()) return;
+    // Tooie's objects wait for a conversation, but not whoever is having it. The
+    // words of a cutscene go on by themselves, and the cutscene with them.
+    const bool talking = kt_text_shown() >= 0;
+    g_talking = g_talking && talking;
+    const bool stopped = !g_ran && !empty_scene && !(talking && (g_talking || cutscene_map(rdram)));
+    if (stopped && !alive.empty()) return;
     g_ran = false;
     for (const Ended& ended : std::exchange(g_ended, {})) {
-        kz_talk_ended(ended.token, ended.text, ended.answer);
+        if (ended.over) kz_talk_ended(ended.token, ended.text, ended.answer);
+        else kz_talk_trigger(ended.token, ended.text, ended.answer);
     }
     g_time = std::min(g_time + seconds, kStep * kMostSteps);
     while (g_time >= kStep) {
@@ -699,11 +741,22 @@ void kt_broken(uint32_t kazooie_id) {
                  kind != nullptr ? kind->kz.name : "?", kazooie_id);
 }
 
-uint32_t kt_player_form(void) { return player_form(g_rdram, call(kCurrentPlayer)); }
+// There is no player in a cutscene's room.
+static bool player_here() { return player_in_room(g_rdram); }
+static uint32_t player_now() {
+    return player_here() ? kt_word(kPlayers + call(kCurrentPlayer) * 4) : 0;
+}
+
+uint32_t kt_player_form(void) {
+    return player_here() ? player_form(g_rdram, call(kCurrentPlayer)) : 0;
+}
 
 void kt_player(float position[3], float* yaw) {
     uint8_t* const rdram = g_rdram;
     const float nowhere[3] = {};
+    std::ranges::copy(nowhere, position);
+    *yaw = 0.0F;
+    if (!player_here()) return;
     const uint32_t player = call(kCurrentPlayer);
     call(kPlayerPosition, guest(player), guest(kt_put(0, nowhere)));
     kt_take(0, position);
@@ -720,40 +773,53 @@ void kt_camera(float position[3]) {
     }
 }
 
+void kt_camera_angles(float angles[3]) {
+    const uint32_t camera = kt_word(kCameraPointer);
+    for (uint32_t i = 0; i < 3; i++) {
+        const uint32_t at = camera + kCameraAngles + i * 4;
+        angles[i] = camera == 0 ? 0.0F : std::bit_cast<float>(kt_word(at));
+    }
+}
+int kt_entrance(void) {
+    uint8_t* const rdram = g_rdram;
+    return static_cast<int>(MEM_HU(0, guest(kCurrentEntrance)));
+}
+
 int kt_player_hitbox(uint32_t marker) {
-    if (marker == 0) return 0;
+    if (marker == 0 || !player_here()) return 0;
     return static_cast<int>(
         call(kPlayerHitbox, guest(call(kCurrentPlayer)), guest(marker)));
 }
 
 int kt_player_in_water(void) {
-    const uint32_t player = kt_word(kPlayers + call(kCurrentPlayer) * 4);
+    const uint32_t player = player_now();
     return player != 0 && call(kPlayerSwims, guest(player)) != 0;
 }
 int kt_player_stands(void) {
-    const uint32_t player = kt_word(kPlayers + call(kCurrentPlayer) * 4);
+    const uint32_t player = player_now();
     return player != 0 && call(kPlayerStands, guest(player)) != 0;
 }
 
 uint32_t kt_player_floor(void) {
-    const uint32_t player = kt_word(kPlayers + call(kCurrentPlayer) * 4);
+    const uint32_t player = player_now();
     return player == 0 ? 0 : call(kPlayerFloor, guest(player));
 }
 int kt_player_state(void) {
-    const uint32_t player = kt_word(kPlayers + call(kCurrentPlayer) * 4);
+    const uint32_t player = player_now();
     return player == 0 ? 0 : static_cast<int>(call(kPlayerState, guest(player)));
 }
 int kt_player_state_group(void) {
-    const uint32_t player = kt_word(kPlayers + call(kCurrentPlayer) * 4);
+    const uint32_t player = player_now();
     if (player == 0) return 0;
     return static_cast<int>(
         call(kStateGroup, guest(player), guest(call(kPlayerState, guest(player)))));
 }
 int kt_player_health(void) {
-    const uint32_t player = kt_word(kPlayers + call(kCurrentPlayer) * 4);
+    const uint32_t player = player_now();
     return player == 0 ? 0 : static_cast<int>(call(kPlayerHealth, guest(player)));
 }
 void kt_hurt_player(void) {
+    if (!player_here()) return;
     float at[3];
     float yaw = 0.0F;
     kt_player(at, &yaw);
@@ -772,15 +838,70 @@ int kt_say(int text, int mask, const float* position, uint32_t marker, int token
     if (position != nullptr) talk.look_at = guest(kt_put(5, position));
     const uint32_t map = g_map;
     talk.on_end = [=](Talk&, int32_t answer) {
-        if (map == g_map) g_ended.push_back({token, text, answer});
+        if (map == g_map) g_ended.push_back({token, text, answer, true});
+    };
+    talk.on_trigger = [=](Talk&, int32_t number) {
+        if (map == g_map) g_ended.push_back({token, text, number, false});
     };
     Game game(g_rdram, g_ctx);
-    return start_conversation(game, g_rdram, talk);
+    const bool started = start_conversation(game, g_rdram, talk);
+    g_talking |= started && marker != 0;
+    return started;
 }
 int kt_text_shown(void) {
     Game game(g_rdram, g_ctx);
     return current_conversation(game);
 }
+
+void kt_text_speed(int letters, int pause, int end_pause) {
+    for (uint32_t i = 0; i < 2; i++) {
+        const uint32_t box = kt_word(kTextBoxes + i * 4);
+        if (box == 0) continue;
+        call(kTextBoxSpeed, guest(box), bits(static_cast<float>(letters)), gpr{0} + pause,
+             gpr{0} + end_pause, bits(0.4F), gpr{0}, gpr{0});
+    }
+}
+
+int kt_sound_goes_on(int kazooie_sound) { return sound_goes_on(kazooie_sound); }
+int kt_music_marker(int marker) { return music_marker(marker); }
+void kt_music_channels(int mask, float seconds) { room_channels(mask, seconds); }
+void kt_quiet_music(int quiet, int step) { quiet_music(quiet != 0, step); }
+
+void kt_hold_player(int held) {
+    if (!player_here()) return;
+    Game game(g_rdram, g_ctx);
+    if (held != 0) hold_player(game);
+    else release_player(game);
+}
+void kt_face_player(const float at[3]) {
+    uint8_t* const rdram = g_rdram;
+    float from[3];
+    float yaw = 0.0F;
+    kt_player(from, &yaw);
+    const uint32_t player = player_now();
+    const uint32_t turned = player == 0 ? 0 : kt_word(player + kPlayerYaw);
+    if (turned == 0) return;
+    const float to = std::atan2(at[0] - from[0], at[2] - from[2]) * 180.0F /
+                     std::numbers::pi_v<float>;
+    write_float(rdram, guest(turned + 4), to < 0.0F ? to + 360.0F : to); // it turns to it
+}
+void kt_move_player(const float at[3]) { move_player(g_rdram, {at[0], at[1], at[2]}); }
+int kt_button_held(int button) {
+    return kt_word(kHeldFrames + static_cast<uint32_t>(button) * 4) != 0;
+}
+void kt_give_item(uint32_t item, int count) {
+    // Eggs, red feathers and gold feathers.
+    const uint32_t ours = item == 0xD ? 0x40 : item == 0xF ? 0x46 : item == 0x10 ? 0x47 : 0;
+    if (ours == 0 || !player_here()) return;
+    call(kGiveItem, guest(call(kCurrentPlayer)), guest(ours), guest(count));
+}
+void kt_fill_health(void) { fill_health(g_rdram); }
+int kt_most_health(void) { return most_health(g_rdram); }
+uint32_t kt_used_moves(void) { return save().used_moves(); }
+void kt_set_used_moves(uint32_t moves) {
+    save().set_used_moves(static_cast<uint16_t>(moves));
+}
+int kt_begun_in_kazooie(void) { return save().start_kind() != StartKind::Tooie; }
 
 int kt_give_jiggy(int number, const float position[3]) {
     const gpr at = guest(kt_put(5, position));
@@ -790,6 +911,15 @@ int kt_give_jiggy(int number, const float position[3]) {
     return given;
 }
 int kt_jiggy_there(int number) { return g_jiggies.contains(number); }
+
+void kt_raise_map_mesh(uint32_t mesh, float height) {
+    Game game(g_rdram, g_ctx);
+    raise_mesh(game, map_mesh_effect(game, g_rdram, mesh), height);
+}
+
+void kt_next_honeycomb(int number) {
+    set_next_honeycomb(static_cast<uint32_t>(number));
+}
 
 uint32_t kt_spawn(uint32_t kazooie_id, const float position[3], int yaw) {
     uint8_t* const rdram = g_rdram;

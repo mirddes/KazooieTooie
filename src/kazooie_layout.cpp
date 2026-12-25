@@ -138,8 +138,6 @@ constexpr uint8_t kSpiralMountainMap = 0x01;
 // Tooie's door from Spiral Mountain uses entrance 1 of the lair, so the lobby's
 // own entrance 1 gets the first number that is free in both games.
 constexpr uint8_t kLobbyEntrance1 = 0x23;
-// Where Tooie's Spiral Mountain puts someone who leaves the lair.
-constexpr uint8_t kTooieLairDoor = 2;
 
 // What the lobby keeps from the layout of Tooie's lair.
 constexpr Record kTooieLair[] = {
@@ -318,7 +316,8 @@ uint16_t prop_asset(uint32_t number, bool is_model) {
 }
 
 bool read_layout(std::span<const uint8_t> file, std::vector<Record>& records,
-                 std::vector<Camera>* cameras, std::vector<Prop>* props) {
+                 std::vector<Camera>* cameras, std::vector<Prop>* props,
+                 std::vector<RawRecord>* places) {
     Reader in{file};
     if (!in.next_is(0x01) || !in.next_is(0x01)) return false;
     int32_t size[3];
@@ -348,6 +347,11 @@ bool read_layout(std::span<const uint8_t> file, std::vector<Record>& records,
                     for (uint32_t i = 0; i < count; i++) {
                         const auto raw = in.take(kRecordSize);
                         if (!in.ok) return false;
+                        if (places != nullptr) {
+                            Reader words{raw};
+                            RawRecord& place = places->emplace_back();
+                            for (uint32_t& word : place) word = words.number(4);
+                        }
                         Reader field{raw};
                         Record record{};
                         for (int16_t& value : record.position) {
@@ -413,7 +417,6 @@ std::vector<Record> convert_records(const std::vector<Record>& kazooie,
             record.id = static_cast<uint16_t>(map - kTooieMapBias);
             record.yaw = 0;
             record.value = door.entrance;
-            if (door.map == kSpiralMountainMap) record.value = kTooieLairDoor;
             if (door.map == kLobbyMap && door.entrance == 1) {
                 record.value = kLobbyEntrance1;
             }

@@ -41,6 +41,13 @@ std::vector<Record> collectable_records(uint32_t kazooie_map,
 void add_loose_items(uint32_t kazooie_map, std::vector<Prop>& props,
                      std::vector<Record>& records);
 
+// The number of the next empty honeycomb made where the level places none.
+void set_next_honeycomb(uint32_t number);
+// Spiral Mountain's, in Tooie's version of it. The first is given the objects of
+// Kazooie's when the ROM is read; the second is for once a frame.
+void remember_mountain(const std::vector<Record>& records);
+void update_moved_honeycombs(uint8_t* rdram, recomp_context* ctx);
+
 // For Kazooie's puzzles, which make their prize appear: puts one at the three
 // floats at `position`. Returns the new object, or 0 when it has already been
 // collected or there is no room for it.

@@ -113,4 +113,14 @@ void play_sound_at(Game& game, uint32_t sound, float pitch, uint32_t volume,
     game.call(kSoundAt, sound, std::bit_cast<int32_t>(pitch), volume, position);
 }
 
+bool player_in_room(uint8_t* rdram) {
+    constexpr uint32_t kPlayers = 0x80135490; // a pointer for each
+    constexpr uint32_t kMovement = 0x120;
+    constexpr uint32_t kState = 4; // walking, swimming and so on; 0 is none
+    const gpr player = MEM_W(0, static_cast<gpr>(static_cast<int32_t>(kPlayers)));
+    if (player == 0) return false;
+    const gpr movement = MEM_W(kMovement, player);
+    return movement != 0 && MEM_W(kState, movement) != 0;
+}
+
 } // namespace tooie::kazooie

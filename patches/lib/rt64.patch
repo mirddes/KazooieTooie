@@ -1,0 +1,114 @@
+diff --git a/src/gbi/rt64_gbi_f3d.cpp b/src/gbi/rt64_gbi_f3d.cpp
+index cf05674476088931302802b0f2f451d66ca437b5..106fe2575b324f8b31c8aa276d078a125abfe925 100644
+--- a/src/gbi/rt64_gbi_f3d.cpp
++++ b/src/gbi/rt64_gbi_f3d.cpp
+@@ -4,6 +4,8 @@
+ 
+ #include "rt64_gbi_f3d.h"
+ 
++#include <cstdio>
++
+ #include <cassert>
+ 
+ #include "../include/rt64_extended_gbi.h"
+@@ -73,12 +75,38 @@ namespace RT64 {
+             state->rsp->setVertex((*dl)->w1, (*dl)->p0(20, 4) + 1, (*dl)->p0(16, 4));
+         }
+ 
++        // The console has 8 MB, so a list past it is a mistake of the game's. The
++        // address is reported, with the commands that led to it, and not followed.
++        static constexpr uint32_t ConsoleMemorySize = 0x800000;
++
++        static void reportBadList(const State *state, const DisplayList *dl) {
++            static uint32_t reports = 0;
++            if (reports >= 12) {
++                return;
++            }
++
++            reports++;
++            const auto address = [state](const DisplayList *list) {
++                return uint32_t(reinterpret_cast<const uint8_t *>(list) - state->RDRAM);
++            };
++
++            fprintf(stderr, "[rt64] display list 0x%X calls 0x%08X, skipped\n", address(dl), dl->w1);
++            for (const DisplayList *command = dl - 16; command < dl + 4; command++) {
++                fprintf(stderr, "[rt64]   0x%X: %08X %08X\n", address(command), command->w0, command->w1);
++            }
++        }
++
+         void runDl(State *state, DisplayList **dl) {
++            const uint32_t rdramAddress = state->rsp->fromSegmentedMasked((*dl)->w1);
++            if (rdramAddress >= ConsoleMemorySize) {
++                reportBadList(state, *dl);
++                return;
++            }
++
+             if ((*dl)->p0(16, 1) == 0) {
+                 state->pushReturnAddress(*dl);
+             }
+ 
+-            const uint32_t rdramAddress = state->rsp->fromSegmentedMasked((*dl)->w1);
+             *dl = reinterpret_cast<DisplayList *>(state->fromRDRAM(rdramAddress)) - 1;
+         }
+ 
+diff --git a/src/hle/rt64_interpreter.cpp b/src/hle/rt64_interpreter.cpp
+index dccaa871f42671fad4dc65439155db5b4bbac27c..66933cfc16bd839848de82c4430d3248cd71ed8b 100644
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -5,12 +5,40 @@
+ #include "rt64_interpreter.h"
+ 
+ #include <cassert>
++#include <cstdio>
+ 
+ //#define DUMP_DISPLAY_LISTS
+ 
+ namespace RT64 {
+     static FILE *displayListFp = nullptr;
+ 
++    // Far more commands than any frame has. A list that never ends would otherwise
++    // go on adding triangles until there is no memory left.
++    static constexpr uint32_t MaxDisplayListCommands = 300000;
++
++    static void reportEndlessList(const State *state, const DisplayList *dl, uint32_t start) {
++        static uint32_t reports = 0;
++        if (reports >= 10) {
++            return;
++        }
++
++        reports++;
++        const auto address = [state](const DisplayList *list) {
++            return uint32_t(reinterpret_cast<const uint8_t *>(list) - state->RDRAM);
++        };
++
++        fprintf(stderr, "[rt64] display list 0x%X never ends, at 0x%X\n", start, address(dl));
++        for (const DisplayList *caller : state->returnAddressStack) {
++            fprintf(stderr, "[rt64]   called from 0x%X\n", address(caller));
++        }
++
++        const uint32_t first = (address(dl) > 0x40) ? address(dl) - 0x40 : 0;
++        const auto *commands = reinterpret_cast<const DisplayList *>(state->RDRAM + first);
++        for (uint32_t i = 0; i < 24; i++) {
++            fprintf(stderr, "[rt64]   0x%X: %08X %08X\n", first + i * 8, commands[i].w0, commands[i].w1);
++        }
++    }
++
+     // Interpreter
+ 
+     Interpreter::Interpreter() {
+@@ -169,7 +197,15 @@ namespace RT64 {
+         DisplayList *dl = dlStart;
+         uint8_t opCode;
+         GBIFunction func;
++        uint32_t commands = 0;
+         while (dl != nullptr) {
++            if (++commands > MaxDisplayListCommands) {
++                reportEndlessList(state, dl, dlStartAdddress);
++                state->returnAddressStack.clear();
++                state->dpInterrupt(); // the end of the list would have done this
++                break;
++            }
++
+             opCode = (dl->w0 >> 24);
+ 
+             if ((extendedOpCode != 0) && (opCode == extendedOpCode)) {

@@ -4,6 +4,7 @@
 #ifndef KAZOOIE_ENEMIES_PROTOTYPES_H
 #define KAZOOIE_ENEMIES_PROTOTYPES_H
 #include "functions.h"
+#include "core2/abilityprogress.h"
 #include "core2/anctrl.h"
 #include "core2/particle.h"
 #include "core2/commonParticle.h"
@@ -15,6 +16,33 @@
 #include "types.h"
 
 void BGS_func_8038CED0(void);
+bool ability_hasUsed(enum ability_used_e move);
+void ability_setUsed(enum ability_used_e move);
+s32 actorArray_actorCount(enum actor_e actor_id);
+int chmole_learnedAllLevelAbilities(enum level_e level);
+int chmole_learnedAllSpiralMountainAbilities(void);
+void codeF0_breakAbilitiesIfChecksumsFail(void);
+void controller_copyFaceButtons(s32 controller, s32 counts[6]);
+void func_8028E668(f32 middle[3], f32 radius, f32 below, f32 above);
+bool func_8028EFC8(void);
+bool func_8028F45C(s32 arg0, f32 from[3]);
+bool func_8028F490(f32 to[3]);
+void func_8028F918(s32 arg0);
+void func_8028F94C(s32 arg0, f32 at[3]);
+void func_8028FAB0(f32 at[3]);
+void func_802FAD64(enum item_e item);
+void func_80347A14(s32 arg0);
+enum asset_e gcdialog_getCurrentTextId(void);
+s32 honeycombscore_get(enum honeycomb_e id);
+void item_adjustByDiffWithHud(enum item_e item, s32 count);
+s32 item_getCount(enum item_e item);
+void item_set(enum item_e item, s32 count);
+NodeProp *nodeprop_findByActorIdAndActorPosition(enum actor_e id, Actor *actor);
+s32 nodeprop_getRadius(NodeProp *node);
+bool player_isAbilityUnlocked(enum ability_e move);
+bool player_isBanjoOrWishywashy(void);
+bool player_isStableWithExtraSteps(void);
+void player_unlockAbility(enum ability_e move);
 u8 MMM_func_80389530();
 Actor *__actor_spawnWithYaw_s32(enum actor_e arg0, s32 pos[3], s32 rot);
 Actor *__bundle_spawnFromFirstActor(enum bundle_e bundle_id, Actor *actor);
@@ -530,5 +558,6 @@ s32 vector_size(VLA *this);
 void viewport_getLookVector(f32 arg0[3]);
 void viewport_getPosition_vec3f(f32 arg0[3]);
 bool volatileFlag_get(enum volatile_flags_e index);
+#include "cutscenes.h"
 
 #endif

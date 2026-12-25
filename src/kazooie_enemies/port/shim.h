@@ -44,4 +44,12 @@ void kz_snacker_new_map(void);
 void kz_snacker_update(void);
 bool kz_try(void (*work)(void *), void *with); // guard.c; false if it failed
 bool kz_bundle_is_still(Actor *actor);
+// cutscene_shim.c
+void kz_follow_path(Actor *actor, s32 at[3], u32 number);
+bool kz_view_position(f32 at[3]); // FALSE if no cutscene has the camera
+void kz_cutscene_step(void);
+void kz_cutscene_new_map(void);
+// teacher_shim.c
+void kz_teacher_step(void);
+void kz_teacher_new_map(void);
 #endif
