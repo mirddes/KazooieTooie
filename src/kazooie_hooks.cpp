@@ -84,6 +84,10 @@ extern "C" void tooie_kz_layout(uint8_t* rdram, recomp_context* ctx) {
     ctx->r4 = tooie::kazooie::layout_number(static_cast<uint32_t>(ctx->r4));
 }
 
+extern "C" void tooie_kz_begin(recomp_context* ctx) {
+    ctx->r4 = static_cast<int32_t>(map_to_begin_in(argument(ctx->r4)));
+}
+
 extern "C" int tooie_kz_prop(uint8_t* rdram, recomp_context* ctx, int is_model) {
     const uint32_t number = MEM_HU(0, ctx->r4) >> 4;
     if (number < kKazooieProps) return 0;

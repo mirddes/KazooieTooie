@@ -68,6 +68,9 @@ uint32_t layout_number(uint32_t map);
 void before_overlay_call(uint8_t* rdram, uint32_t overlay_index,
                          uint32_t code_base, uint32_t a0, uint32_t a1);
 
+// The map to begin the game in, for the one that Tooie would (kazooie_title.hpp).
+uint32_t map_to_begin_in(uint32_t map);
+
 // Points Tooie's own Grunty's Lair at Kazooie's when the overlay holding the
 // map table loads. Call for every overlay, once it is in RDRAM.
 void on_overlay_loaded(uint8_t* rdram, uint32_t overlay_index,

@@ -954,7 +954,6 @@ static void start_pieces(std::span<const uint8_t> rom) {
     if (piece_on("mountain")) start_mumbos_mountain();
     if (audio) use_kazooie_sounds();
     register_enemies();
-    if (piece_on("title")) register_title();
     start_lair(tooie_asset); // off with KT_LAIR_DOORS=0
     if (piece_on("jigsaw")) {
         start_jigsaw([&](uint32_t asset) { return read_asset(rom, asset); });
@@ -982,6 +981,7 @@ void import_if_present(const std::filesystem::path& folder) {
     if (result.models != 0) recomp::set_rom_contents(std::move(tooie));
     g_lobby_ready = result.lobby;
     g_title_scene = result.title;
+    if (piece_on("title")) register_title(g_title_logo); // the import makes the logo
     std::fprintf(stderr, "[kazooie] %u level models and %u layouts added, %u failed, "
                  "%zu bytes\n",
                  result.models, result.layouts, result.failed, result.bytes);
@@ -1088,6 +1088,10 @@ void before_overlay_call(uint8_t* rdram, uint32_t overlay_index,
     MEM_H(0, row) = map;
     MEM_H(2, row) = static_cast<int16_t>(tooie_asset_id(found->opaque));
     MEM_H(4, row) = static_cast<int16_t>(tooie_asset_id(found->translucent));
+}
+
+uint32_t map_to_begin_in(uint32_t map) {
+    return piece_on("title") && g_title_scene ? first_map(map) : map;
 }
 
 void on_overlay_loaded(uint8_t* rdram, uint32_t overlay_index,

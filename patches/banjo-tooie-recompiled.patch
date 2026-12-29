@@ -133,7 +133,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17
      recompui
      recompinput
 diff --git a/banjotooie.us.toml b/banjotooie.us.toml
-index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..50bbd2750461e628fe0f0ca7f73782e79138afe1 100644
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..544b9a906e1ef54a72ac6e13e75f3fcecb446eb9 100644
 --- a/banjotooie.us.toml
 +++ b/banjotooie.us.toml
 @@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
@@ -145,7 +145,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..50bbd2750461e628fe0f0ca7f73782e7
  
  # func_80098BA8 is the verified player draw wrapper, so its entry and exit
  # bracket exactly the draws belonging to one player. The identity comes from
-@@ -732,3 +732,877 @@ func = "sumole_entrypoint_16"
+@@ -732,3 +732,883 @@ func = "sumole_entrypoint_16"
  before_vram = 0x80801AA0
  text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
  
@@ -579,6 +579,12 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..50bbd2750461e628fe0f0ca7f73782e7
 +func = "gsmaker_entrypoint_2"
 +before_vram = 0x808000F0
 +text = "tooie_kz_layout(rdram, ctx);"
++
++# The game begins with Kazooie's title (src/kazooie_title.cpp)
++[[patches.hook]]
++func = "func_800A7BB8"
++before_vram = 0x800A7BB8
++text = "tooie_kz_begin(ctx);"
 +
 +# Cheato's page count, only near him (src/kazooie_objects/lair_cheato.cpp)
 +[[patches.hook]]

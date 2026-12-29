@@ -37,6 +37,8 @@ void tooie_kz_camera_shown(uint8_t* rdram, recomp_context* ctx);
 int tooie_kz_leaves_region(uint8_t* rdram, recomp_context* ctx);
 // At the entry of gsmaker_entrypoint_2, which loads the layout of the map in a0.
 void tooie_kz_layout(uint8_t* rdram, recomp_context* ctx);
+// At the entry of func_800A7BB8, which begins the game in the map in a0.
+void tooie_kz_begin(recomp_context* ctx);
 int tooie_kz_far_from_cheato(uint8_t* rdram, recomp_context* ctx);
 int tooie_kz_no_room_name(uint8_t* rdram, recomp_context* ctx);
 // src/kazooie_objects/lair_silo.cpp: the lair's stop of Jamjars' silos. The end of the

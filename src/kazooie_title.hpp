@@ -7,7 +7,7 @@
 #include "recomp.h"
 
 // Kazooie's title, among what Tooie goes through while nobody has begun a game: it
-// takes turns with Tooie's own title. Its two scenes are run by kazooie_scenes.cpp like
+// comes first, and Tooie's own title right after it. Its two scenes are run by kazooie_scenes.cpp like
 // Kazooie's other cutscenes.
 namespace tooie::kazooie {
 
@@ -15,11 +15,15 @@ namespace tooie::kazooie {
 constexpr uint8_t kLogosMap = 0x1F;
 constexpr uint8_t kConcertMap = 0x1E;
 
-// Makes the game's sign and the copyright line. Call where the ROM is loaded.
-void register_title();
+// Makes the game's sign and the copyright line. Call where the ROM is loaded. `logo` is
+// Tooie's number for the logo of both games, or 0 for Kazooie's own.
+void register_title(uint16_t logo);
 
 // Puts the title in Tooie's list. Call for every overlay, once it is in RDRAM.
 void put_title_in_loop(uint8_t* rdram, uint32_t overlay_index, uint32_t code_base);
+
+// The map to begin the game in, for the one that Tooie would: Kazooie's title for its own.
+uint32_t first_map(uint32_t map);
 
 // Whether either scene is on.
 bool title_on(uint8_t* rdram);

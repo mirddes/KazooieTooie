@@ -62,7 +62,7 @@ constexpr float kDoorScene = 6.6F;
 constexpr float kLogosLength = 13.2F;
 constexpr float kConcertLength = 72.5F;
 // The game's name is shown over the start of the concert, before anybody is in view.
-// Kazooie shows it over the start of what follows, which here has Tooie's own.
+// Kazooie shows it over the start of what follows, which here has the logo already.
 constexpr float kNameShown = 6.0F;
 constexpr std::array kScenes = {
     Scene{0x85, 0, 0x7B, 0, Skip::Always, kMountain, kFromHouse, 20.0F},

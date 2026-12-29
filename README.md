@@ -85,7 +85,7 @@ data, not by playing. "With code" means that something in the game gives that Ji
 - **Ten of Jamjars' travel silos in Gruntilda's Lair**, one by each world's entrance and one by Furnace Fun.
 - **Tooie's jigsaw game for Kazooie's pictures.** Jiggies are only used up when you win.
 - **All of Tooie's egg types in Kazooie's worlds**: loose eggs take turns between the kinds you have learned.
-- **Both title screens in one loop**, with a Kazooie-Tooie logo.
+- **Both title screens in one loop**, Kazooie's first, then Tooie's, with the Kazooie-Tooie logo on both.
 - **Hold Start** to hurry through any cutscene or conversation.
 
 ## Download and play (Windows)

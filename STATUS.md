@@ -7,7 +7,8 @@ behave as in the original game, except where that can't work inside Tooie.
 The [README](README.md#progress) has the progress of each world. This page says how sure that is.
 
 ## How far version 0.0.77 has been tested
-- **It is build 75 of the development copy with a new launcher**: the Kazooie Tooie logo, another font in the menu, and the version number.
+- **It is build 75 of the development copy with a new launcher and title order**: the Kazooie Tooie logo in the launcher and on both titles, Kazooie's title first, and a button to add the Kazooie ROM, with any file name.
+- Finding the Kazooie ROM was tested with made-up files in all three byte orders, wrong versions and odd names. **Picking a real one with the new button wasn't tried** when this was written.
 - Build 75 was compiled on Windows and started with both ROMs. Spiral Mountain and Mumbo's Mountain ran for a short time without a crash. Nobody had played it through when this was written.
 - `build.py` compiled this package on Linux. It wasn't played there.
 - Since the last version on GitHub (cb9498f) about thirty builds were made. Their maker played some of them, and many of the changes since then fix what they reported.
@@ -32,7 +33,7 @@ Unless it says otherwise, these were compiled and at most started, not tried in 
 - Ten travel silos in the lair. Seen standing flat; travelling between them wasn't tried on Windows.
 - Kazooie's pictures as Tooie's jigsaw. One was opened on Windows; winning and coming back wasn't tried.
 - Hold Start to hurry any scene or talk. Seen working in Kazooie's opening.
-- The Kazooie-Tooie logo (seen), and Kazooie's title in the loop.
+- The Kazooie-Tooie logo on both titles, and Kazooie's title, then Tooie's, then Tooie's demos, in a loop.
 - Things that a beak buster works on, such as huts and switches, ignore Tooie's bill drill, and Banjo grabs ledges.
 - Loose eggs use Tooie's own pictures.
 
