@@ -6,8 +6,8 @@ behave as in the original game, except where that can't work inside Tooie.
 
 The [README](README.md#progress) has the progress of each world. This page says how sure that is.
 
-## How far version 0.0.75 has been tested
-- **It is build 75 of the development copy**, with two changes: the launcher's menu uses another font, and the version number is set.
+## How far version 0.0.76 has been tested
+- **It is build 75 of the development copy with a new launcher**: the Kazooie Tooie logo, another font in the menu, and the version number.
 - Build 75 was compiled on Windows and started with both ROMs. Spiral Mountain and Mumbo's Mountain ran for a short time without a crash. Nobody had played it through when this was written.
 - `build.py` compiled this package on Linux. It wasn't played there.
 - Since the last version on GitHub (cb9498f) about thirty builds were made. Their maker played some of them, and many of the changes since then fix what they reported.

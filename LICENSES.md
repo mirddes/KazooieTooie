@@ -15,6 +15,10 @@ The logos only imitate that style for a fan project. The GPL doesn't cover any r
 Rare or Microsoft have in the original logos and names. This project isn't affiliated with
 or approved by them.
 
+`assets/menu.png` is the launcher picture of Banjo-Tooie: Recompiled (GPL-3.0) with this
+project's logo in place of its own. What is said above about the logos holds for it too, and
+for the characters it shows.
+
 CC0 lets anyone reuse the decompilers' work, also inside a GPL project. It only covers
 their own rights: the decompilation reconstructs the original game's code, and its authors
 can't give away rights that the game's owners may have in that. Every project built on a

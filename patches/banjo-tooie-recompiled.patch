@@ -1042,7 +1042,7 @@ index f31249a3398fce0f864f477b7efc1643e52f3648..8fd674cdefb30f3bc18390892006d576
  #ifdef __cplusplus
  extern "C" {
 diff --git a/src/breegull_trace.cpp b/src/breegull_trace.cpp
-index 524cc074a9a19b2ca17ab3790c34ef7d29770672..8906f369fdf40c1f9130fab4d006fe8112aebcf2 100644
+index 524cc074a9a19b2ca17ab3790c34ef7d29770672..de73ad862f0745e5d1e8b987fc5d34d16375d796 100644
 --- a/src/breegull_trace.cpp
 +++ b/src/breegull_trace.cpp
 @@ -264,10 +264,10 @@ void trace_hotkey(SDL_Window* window) {
@@ -1056,7 +1056,7 @@ index 524cc074a9a19b2ca17ab3790c34ef7d29770672..8906f369fdf40c1f9130fab4d006fe81
 +    if (live) SDL_SetWindowTitle(window, "KazooieTooie [REC F9 to stop]");
 +    else if (notify_saved) SDL_SetWindowTitle(window, "KazooieTooie [Input trace saved]");
 +    else if (notify_error) SDL_SetWindowTitle(window, "KazooieTooie [Input trace FAILED]");
-+    else SDL_SetWindowTitle(window, "KazooieTooie");
++    else SDL_SetWindowTitle(window, "Kazooie Tooie");
  #ifdef _WIN32
      update_recording_notice(window, live ? 1 : notify_saved ? 2 : notify_error ? 3 : 0);
  #endif
@@ -1216,7 +1216,7 @@ index b8b3257f82e8a545c240d0c7d3f0c6b79c2d9deb..4a3c5b9b3807e5e0be5341dbf94a277c
  extern "C" std::atomic<uint32_t>* tooie_boot_skip_flag() { return &tooie::cutscene_skip::g_boot_skip; }
  
 diff --git a/src/main.cpp b/src/main.cpp
-index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714b05e132b 100644
+index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ffd7b2f181c5a4e478507ddee01c50a10287ec86 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -54,11 +54,15 @@
@@ -1240,7 +1240,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714
  const std::string version_string = BT_VERSION;
  #else
 -const std::string version_string = "1.0.0";
-+const std::string version_string = "0.0.75";
++const std::string version_string = "0.0.76";
  #endif
  
  SDL_Window* window = nullptr;
@@ -1249,7 +1249,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714
      }
  
 -    window = SDL_CreateWindow("Banjo-Tooie: Recompiled",
-+    window = SDL_CreateWindow("KazooieTooie",
++    window = SDL_CreateWindow("Kazooie Tooie",
                                window_x, window_y,
                                1600, 900, flags);
      if (window == nullptr) {
@@ -1317,7 +1317,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714
              char title_buf[256];
              std::snprintf(title_buf, sizeof(title_buf),
 -                          "Banjo-Tooie: Recompiled | Map: 0x%03X | Pos: %.1f, %.1f, %.1f | Yaw: %.1f° | Cam: %.1f, %.1f, %.1f | CamRot: %.1f°, %.1f° | FOV: %.1f°",
-+                          "KazooieTooie | Map: 0x%03X | Pos: %.1f, %.1f, %.1f | Yaw: %.1f° | Cam: %.1f, %.1f, %.1f | CamRot: %.1f°, %.1f° | FOV: %.1f°",
++                          "Kazooie Tooie | Map: 0x%03X | Pos: %.1f, %.1f, %.1f | Yaw: %.1f° | Cam: %.1f, %.1f, %.1f | CamRot: %.1f°, %.1f° | FOV: %.1f°",
                            s.map, s.player_x, s.player_y, s.player_z, s.player_yaw,
                            s.cam_x, s.cam_y, s.cam_z, s.cam_yaw, s.cam_pitch, s.cam_fov);
              if (last_title != title_buf) {
@@ -1326,7 +1326,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714
      else {
          if (!last_title.empty()) {
 -            SDL_SetWindowTitle(window, "Banjo-Tooie: Recompiled");
-+            SDL_SetWindowTitle(window, "KazooieTooie");
++            SDL_SetWindowTitle(window, "Kazooie Tooie");
              last_title.clear();
          }
          last_hud.clear();
@@ -1427,7 +1427,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714
      std::fprintf(stderr, "[tooie] step nfd\n"); std::fflush(stderr);
  
 -    recompui::programconfig::set_program_name("Banjo-Tooie: Recompiled");
-+    recompui::programconfig::set_program_name("KazooieTooie");
++    recompui::programconfig::set_program_name("Kazooie Tooie");
      recompui::programconfig::set_program_id(u8"BanjoTooieRecompiled");
  
      // recompui requires a primary font and the project stylesheet under

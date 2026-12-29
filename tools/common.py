@@ -23,7 +23,7 @@ OWN_FOLDERS = ("src", "include")
 HOOK_TOOL = "tools/insert_hooks.py"
 PATCHED_FILES = ("CMakeLists.txt", "banjotooie.us.toml")
 # Whole files that take the place of its own.
-REPLACED_FILES = ("assets/icon.ico",)
+REPLACED_FILES = ("assets/icon.ico", "assets/menu.png")
 
 # The patches only fit files with the line endings they have on GitHub, so
 # every git command here switches line ending conversion off.

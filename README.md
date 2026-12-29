@@ -53,7 +53,7 @@ report them.
 
 ## Progress
 
-This describes version 0.0.75. **Most of what was added lately has only been compiled and
+This describes version 0.0.76. **Most of what was added lately has only been compiled and
 started, not played**, so read "in place" as "the code is there", not as "it works".
 [STATUS.md](STATUS.md) says what has been tested.
 
@@ -93,7 +93,7 @@ data, not by playing. "With code" means that something in the game gives that Ji
 Nothing to install or compile. You need two ROM files of your own, both the **USA** versions:
 **Banjo-Tooie (USA)** and **Banjo-Kazooie (USA) 1.0**. European, Japanese and Kazooie 1.1 ROMs don't work.
 
-1. **Download** `KazooieTooie-0.0.75-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
+1. **Download** `KazooieTooie-0.0.76-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
 2. **Unzip it.** Right-click the file, choose **Extract All**, and open the new folder. Don't start the game from inside the zip.
 3. **Add Banjo-Kazooie.** Copy its ROM into that folder, next to `KazooieTooie.exe`, and rename it to `kazooie.z64`. Rename it like that even if it ended in `.n64` or `.v64`.
 4. **Start `KazooieTooie.exe`.** If Windows says it protected your PC, that is because the program isn't signed: click **More info**, then **Run anyway**.

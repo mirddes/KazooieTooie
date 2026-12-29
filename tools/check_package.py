@@ -16,9 +16,10 @@ from common import ROOT
 SKIP = {".git", "build-tree", "dist", "play", "__pycache__"}
 TEXT = {".c", ".cpp", ".h", ".hpp", ".py", ".md", ".txt", ".patch", ".toml", ".yml", ""}
 LARGEST = 400_000
-# The project's own logos, and no others, with how such a file begins.
+LARGEST_PICTURE = 1_500_000
+# The project's own logos and its menu picture, and no others, with how such a file begins.
 PICTURES = {"docs/logo.png": b"\x89PNG\r\n\x1a\n", "docs/badge.png": b"\x89PNG\r\n\x1a\n",
-            "assets/icon.ico": b"\0\0\1\0"}
+            "assets/icon.ico": b"\0\0\1\0", "assets/menu.png": b"\x89PNG\r\n\x1a\n"}
 
 FORBIDDEN = [
     (re.compile(rb"[A-Za-z]:\\+Users\\|/home/[a-z]|/Users/[A-Za-z]"), "a personal folder"),
@@ -47,7 +48,7 @@ def main():
             found.append("not a kind of file that belongs here")
         if not picture and b"\0" in data:
             found.append("not text")
-        if len(data) > LARGEST:
+        if len(data) > (LARGEST_PICTURE if picture else LARGEST):
             found.append("larger than expected")
         if path != ROOT / "tools" / "check_package.py":
             found += [what for pattern, what in FORBIDDEN if pattern.search(data)

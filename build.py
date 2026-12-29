@@ -146,8 +146,9 @@ def add_project(discard):
 def replace_files():
     for name in REPLACED_FILES:
         if write_if_changed(TREE / name, (ROOT / name).read_bytes()):
-            # Ninja doesn't see that the .rc file uses the icon.
-            (TREE / name).with_suffix(".rc").touch()
+            # Ninja doesn't see that the .rc file uses the icon, and only copies
+            # assets/ beside the program when it links that again.
+            (TREE / "assets" / "icon.rc").touch()
 
 
 def compile_all(jobs):
