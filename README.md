@@ -90,15 +90,23 @@ data, not by playing. "With code" means that something in the game gives that Ji
 
 ## Download and play (Windows)
 
-You don't need to compile anything:
+Nothing to install or compile. You need two ROM files of your own, both the **USA** versions:
+**Banjo-Tooie (USA)** and **Banjo-Kazooie (USA) 1.0**. European, Japanese and Kazooie 1.1 ROMs don't work.
 
-1. Download `KazooieTooie-0.0.75-windows-x64.zip` from [Releases](https://github.com/mirddes/KazooieTooie/releases) and unpack it into a new folder.
-2. Put your Banjo-Kazooie ROM in that folder and name it `kazooie.z64`.
-3. Start `KazooieTooie.exe`, choose **Select ROM** and pick your Banjo-Tooie ROM. Then choose **Start Game**.
+1. **Download** `KazooieTooie-0.0.75-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
+2. **Unzip it.** Right-click the file, choose **Extract All**, and open the new folder. Don't start the game from inside the zip.
+3. **Add Banjo-Kazooie.** Copy its ROM into that folder, next to `KazooieTooie.exe`, and rename it to `kazooie.z64`. Rename it like that even if it ended in `.n64` or `.v64`.
+4. **Start `KazooieTooie.exe`.** If Windows says it protected your PC, that is because the program isn't signed: click **More info**, then **Run anyway**.
+5. **Add Banjo-Tooie.** Click **Select ROM** and pick its ROM, wherever it is. You only do this once.
+6. Click **Start Game**.
 
-It needs 64-bit Windows 10 or 11 and a graphics card with Direct3D 12 or Vulkan 1.2. Windows may
-warn about an unknown publisher, because the program isn't signed. Your saves and settings stay
-in that folder. Without `kazooie.z64` you only get Banjo-Tooie.
+**No question about where to start when you begin a new file?** Then Banjo-Kazooie wasn't found, and
+you only have Banjo-Tooie. Check that it is the right version and the name is exactly `kazooie.z64`.
+Windows may hide the ending, so that the file is really called `kazooie.z64.z64`. To see it, choose
+**View**, **Show**, **File name extensions** in the folder's window.
+
+It needs 64-bit Windows 10 or 11 and a graphics card with Direct3D 12 or Vulkan 1.2. Your saves and
+settings stay in that folder. On Linux, [build it yourself](#build-it-yourself).
 
 The download holds no ROM, and no graphics or sound taken from one. It does hold the game code
 that Banjo-Tooie: Recompiled translated from Tooie's ROM, and that project's menu picture, as its

@@ -22,11 +22,20 @@ UNUSED = {"tests", "test", "samples", "examples", "doc", "docs", "cli", "texture
 NAMES = ("license", "licence", "copying", "notice")
 HOW_TO = """KazooieTooie {version}
 
-1. Put your own Banjo-Kazooie ROM (USA, 1.0) in this folder and name it kazooie.z64.
-2. Start KazooieTooie.exe, choose Select ROM and pick your own Banjo-Tooie ROM (USA).
-3. Choose Start Game.
+You need two ROM files of your own: Banjo-Tooie (USA) and Banjo-Kazooie (USA) 1.0.
+Other versions don't work. Nobody here can give you ROMs.
 
-No ROMs come with this, and nobody here can give you one.
+1. Unzip everything first. Don't start the game from inside the zip.
+2. Copy your Banjo-Kazooie ROM into this folder, next to KazooieTooie.exe, and rename
+   it to kazooie.z64, even if it ended in .n64 or .v64.
+3. Start KazooieTooie.exe. If Windows says it protected your PC, click More info, then
+   Run anyway. The program isn't signed.
+4. Click Select ROM and pick your Banjo-Tooie ROM. You only do this once.
+5. Click Start Game.
+
+If a new file doesn't ask where you want to start, Banjo-Kazooie wasn't found. Check its
+version and its name. Windows may hide the ending, so that it is really kazooie.z64.z64.
+
 Your saves and settings stay in this folder. Unpack a newer version into its own folder,
 and copy your saves over if you want to keep them.
 
