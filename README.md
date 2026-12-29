@@ -53,7 +53,7 @@ report them.
 
 ## Progress
 
-This describes version 0.0.77. **Most of what was added lately has only been compiled and
+This describes version 0.0.79. **Most of what was added lately has only been compiled and
 started, not played**, so read "in place" as "the code is there", not as "it works".
 [STATUS.md](STATUS.md) says what has been tested.
 
@@ -78,8 +78,8 @@ The Jiggy numbers and the missing parts were worked out from the code and the or
 data, not by playing. "With code" means that something in the game gives that Jiggy.
 
 ### What this adds that neither game has
-- **Five ways to start** a file, [below](#choosing-where-to-start).
-- **A randomizer across both games**: Jiggies, Jinjos, honeycombs, moves and more from both, in one shuffle, with the doors to the worlds shuffled too. Type a seed under Settings, General, or leave it empty for a random one. A text file beside your save has the answers.
+- **Three ways to start** a file, [below](#choosing-where-to-start).
+- **The bridge in Tooie's ruined Spiral Mountain can be fixed**, by Bottles, from the molehill on top of the hill. The last plank is missing on purpose, so jump.
 - **Shared health.** Health upgrades from both games add up, to at most 26.
 - **Extra lives that do something.** Tooie has none, so each of Kazooie's golden Banjos is spent to bring you back on the spot when a hit takes your last health.
 - **Ten of Jamjars' travel silos in Gruntilda's Lair**, one by each world's entrance and one by Furnace Fun.
@@ -93,7 +93,7 @@ data, not by playing. "With code" means that something in the game gives that Ji
 Nothing to install or compile. You need two ROM files of your own, both the **USA** versions:
 **Banjo-Tooie (USA)** and **Banjo-Kazooie (USA) 1.0**. European, Japanese and Kazooie 1.1 ROMs don't work.
 
-1. **Download** `KazooieTooie-0.0.77-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
+1. **Download** `KazooieTooie-0.0.79-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
 2. **Unzip it.** Right-click the file, choose **Extract All**, and open the new folder. Don't start the game from inside the zip.
 3. **Start `KazooieTooie.exe`.** If Windows says it protected your PC, that is because the program isn't signed: click **More info**, then **Run anyway**.
 4. **Add your ROMs.** Click **Add Tooie ROM** and pick your Banjo-Tooie ROM, then **Add Kazooie ROM** and pick your Banjo-Kazooie ROM. They can have any name, and end in `.z64`, `.n64` or `.v64`. If one is in a zip, unzip it first. You only do this once: the game keeps its own copies in its folder, and leaves your files alone.
@@ -152,15 +152,15 @@ To reach Kazooie's side, take the entrance in Spiral Mountain that leads to Chea
 
 ### Choosing where to start
 
-Any new file, in A, B or C, asks where you want to start. The five choices, by their names in the game:
+Any new file, in A, B or C, asks where you want to start. The three choices, by their names in the game:
 
 | Choice | What it does |
 |---|---|
 | **Kazooie Tooie Linear Progression** | Starts in Kazooie with no moves. Bottles teaches them. Tooie stays shut until Gruntilda is beaten, **and she can't be fought yet**. |
 | **Kazooie Tooie Open Kazooie Moves** | Starts in Kazooie with no moves. Once you have been in Gruntilda's Lair, going into Banjo's house plays Tooie's opening and opens Tooie. You keep the moves you have learned. |
-| **Kazooie Tooie Open Tooie Moves** | The same, but you also get all of Kazooie's moves when Tooie opens. |
 | **Tooie Kazooie Backtracking** | The normal Tooie start, after both games' openings. Kazooie's side is open through Spiral Mountain. |
-| **Tooie Kazooie Randomizer** | Starts like Backtracking, with both games shuffled together. |
+
+**Not ready yet:** a randomizer across both games. It crashed, so it's hidden from the menu until it has been worked on more.
 
 Kazooie's opening runs for a little over five minutes. Hold Start to skip it. Once Tooie
 has opened, Spiral Mountain is Tooie's for good.

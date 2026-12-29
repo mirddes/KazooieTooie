@@ -33,6 +33,7 @@
 #include "kazooie_objects/lair_silo.hpp"
 #include "kazooie_objects/pads.hpp"
 #include "kazooie_objects/mountain_cliff.hpp"
+#include "kazooie_objects/hill_bridge.hpp"
 #include "kazooie_objects/honeycomb_tree.hpp"
 #include "kazooie_objects/tooies_mountain.hpp"
 #include "kazooie_objects/world_exit.hpp"
@@ -644,6 +645,23 @@ static std::vector<uint8_t> mended_mountain(std::span<const uint8_t> tooie,
     return mended;
 }
 
+// The bridge that Bottles mends there, or nothing.
+static std::vector<uint8_t> new_bridge(std::span<const uint8_t> tooie) {
+    const auto start_of = [&](uint32_t id) {
+        return kTooieAssetData + (be32(tooie, kTooieAssetTable + id * 4) >> 8) * size_t{4};
+    };
+    const size_t first = start_of(kTooiesMountainModel);
+    const size_t end = start_of(kTooiesMountainModel + 1);
+    if (first + 2 >= end || end > tooie.size()) return {};
+    std::string error;
+    std::vector<uint8_t> bridge =
+        make_bridge(inflate_raw(tooie.subspan(first + 2, end - first - 2),
+                                be16(tooie, first) * size_t{16}, true), error);
+    std::fprintf(stderr, "[mountain] the new bridge: %s\n",
+                 bridge.empty() ? error.c_str() : "ready");
+    return bridge;
+}
+
 // Tooie's title logo as KAZOOIE-TOOIE, or nothing.
 std::vector<uint8_t> title_logo(std::span<const uint8_t> tooie,
                                 std::span<const uint8_t> kazooie) {
@@ -825,6 +843,16 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
             put32(tooie, entry(last_slot), be32(tooie, entry(last_slot)) | kPackedModel);
             tooie.insert(tooie.end(), packed.begin(), packed.end());
             g_title_logo = static_cast<uint16_t>(last_slot);
+            append_at(++last_slot);
+        }
+    }
+
+    if (piece_on("bridge") && last_slot + 1 < kFreeSlots + kFreeSlotCount) {
+        const std::vector<uint8_t> packed = pack(new_bridge(tooie));
+        if (!packed.empty()) {
+            put32(tooie, entry(last_slot), be32(tooie, entry(last_slot)) | kPackedModel);
+            tooie.insert(tooie.end(), packed.begin(), packed.end());
+            register_bridge(static_cast<uint16_t>(last_slot)); // the layouts need it
             append_at(++last_slot);
         }
     }

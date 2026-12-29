@@ -109,6 +109,18 @@ void tooie_kz_void(uint8_t* rdram, recomp_context* ctx);
 
 int tooie_kz_hill_waits(uint8_t* rdram, recomp_context* ctx);
 
+// src/kazooie_objects/hill_bridge.cpp: the third line of the molehill at the top. As the
+// list is opened (the molehill in a0, lines in a1 and a2), once its other lines have
+// their words (the list in s0), where any string is looked up (a1), when one of the lines
+// (a2) has been picked, which move it is about (a0), and at each step of the talk (the
+// molehill in s0).
+void tooie_kz_hill_lines(uint8_t* rdram, recomp_context* ctx);
+void tooie_kz_hill_line(uint8_t* rdram, recomp_context* ctx);
+int tooie_kz_hill_words(uint8_t* rdram, recomp_context* ctx);
+void tooie_kz_hill_picked(uint8_t* rdram, recomp_context* ctx);
+void tooie_kz_hill_move(recomp_context* ctx);
+void tooie_kz_hill_answers(uint8_t* rdram, recomp_context* ctx);
+
 // At the entry of the two functions that look up the asset of a piece of
 // scenery (in a0), a model or a sprite. Nonzero means it is one of Kazooie's and
 // the result is set: return at once.

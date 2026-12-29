@@ -202,8 +202,8 @@ void set_own_text(uint32_t text, uint8_t tooie_portrait,
     constexpr uint8_t kClose = 5;
     std::vector<uint8_t> out{static_cast<uint8_t>(boxes.size() + 1)};
     for (const std::string& words : boxes) {
-        out.insert(out.end(), {kPortrait, tooie_portrait,
-                               static_cast<uint8_t>(words.size() + 1)});
+        if (tooie_portrait < 0x80) out.push_back(kPortrait);
+        out.insert(out.end(), {tooie_portrait, static_cast<uint8_t>(words.size() + 1)});
         out.insert(out.end(), words.begin(), words.end());
         out.push_back(0);
     }

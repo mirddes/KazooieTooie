@@ -69,6 +69,8 @@ bool bottles_is_dead(uint8_t* rdram, recomp_context* ctx);
 // A text that Kazooie doesn't have, said by one of Tooie's characters in capital
 // letters, a box for each of `boxes`. Its number is from kOwnTexts up. It may be
 // given new words, but not while it is on screen.
+// `tooie_portrait` is as Tooie's texts have it: its number less 0x81, or from 0x80 up
+// its number and 0x74 for the ones numbered from 0xC.
 constexpr uint32_t kOwnTexts = 0x1200;
 void set_own_text(uint32_t text, uint8_t tooie_portrait,
                   const std::vector<std::string>& boxes);

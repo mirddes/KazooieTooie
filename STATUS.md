@@ -6,9 +6,10 @@ behave as in the original game, except where that can't work inside Tooie.
 
 The [README](README.md#progress) has the progress of each world. This page says how sure that is.
 
-## How far version 0.0.77 has been tested
-- **It is build 75 of the development copy with a new launcher and title order**: the Kazooie Tooie logo in the launcher and on both titles, Kazooie's title first, and a button to add the Kazooie ROM, with any file name.
-- Finding the Kazooie ROM was tested with made-up files in all three byte orders, wrong versions and odd names. **Picking a real one with the new button wasn't tried** when this was written.
+## How far version 0.0.79 has been tested
+- **New since 0.0.77**: Bottles can fix the bridge in Tooie's ruined Spiral Mountain, and the start menu has three starts instead of five. Files begun with the two that are gone still load.
+- The bridge wasn't tried on Windows after saving and loading, nor was jumping its gap.
+- 0.0.77 was the first release, with the launcher's Kazooie Tooie logo, Kazooie's title first, and a button to add the Kazooie ROM. Its maker played it for a short time and it worked.
 - Build 75 was compiled on Windows and started with both ROMs. Spiral Mountain and Mumbo's Mountain ran for a short time without a crash. Nobody had played it through when this was written.
 - `build.py` compiled this package on Linux. It wasn't played there.
 - Since the last version on GitHub (cb9498f) about thirty builds were made. Their maker played some of them, and many of the changes since then fix what they reported.
@@ -27,8 +28,8 @@ Unless it says otherwise, these were compiled and at most started, not tried in 
 - Bigbutt now runs the original's own code.
 
 **Both games**
-- The randomizer. Tested outside the game: 3,000 seeds can all be finished by the rules it follows. In the game, a new file was begun. Nobody has played a seed. Kazooie's 900 notes aren't shuffled.
-- "Tooie Kazooie Backtracking" and the randomizer play both openings in a row.
+- The randomizer is **hidden, because it crashed**. Its shuffle was tested outside the game: 3,000 seeds can all be finished by the rules it follows. Nobody has played a seed.
+- "Tooie Kazooie Backtracking" plays both openings in a row.
 - Extra lives, kept and counted. They don't help against falling, drowning or quicksand.
 - Ten travel silos in the lair. Seen standing flat; travelling between them wasn't tried on Windows.
 - Kazooie's pictures as Tooie's jigsaw. One was opened on Windows; winning and coming back wasn't tried.

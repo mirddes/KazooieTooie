@@ -18,6 +18,10 @@
 // and that is what the games are told when they count or ask.
 namespace tooie::kazooie::randomizer {
 
+// Whether a new file can be begun with it, and its seed chosen in the options menu.
+// Off until it is ready; files already begun with it still play.
+constexpr bool kOffered = false;
+
 constexpr size_t kEmptiedBytes = (kLocationCount + 7) / 8;
 
 class Randomizer {

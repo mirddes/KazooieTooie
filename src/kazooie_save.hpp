@@ -51,6 +51,8 @@ constexpr uint32_t kLaterSiloFlags = kTokenFlags + 0x79;
 constexpr uint32_t kLaterSiloFlagCount = 4;
 constexpr uint32_t kFurnaceFunSiloFlag = kLaterSiloFlags + 4; // the one after them
 constexpr uint32_t kClockWoodSiloFlag = kProgressFlags + 0x124;
+// Bottles has mended the bridge (kazooie_objects/hill_bridge.cpp). Another bit without a token.
+constexpr uint32_t kBridgeFlag = kTokenFlags + 0x78;
 constexpr uint32_t kNoteFlags = 0x1400;      // + note number (NoteTable), from 0
 constexpr uint32_t kVolatileFlags = 0x1800; // + Kazooie's volatile flag; unsaved
 constexpr uint32_t kLevelFlags = 0x1900;    // + level flag; unsaved, per level
@@ -68,7 +70,7 @@ enum class StartKind : uint8_t {
     Tooie = 0, // also every file from before there was a choice
     Kazooie = 1,     // Tooie opens when Kazooie is finished
     KazooieOpen = 2, // Tooie opens in Banjo's house, once the lair has been seen
-    KazooieOpenMoves = 3, // the same, and all of Kazooie's moves come with it
+    KazooieOpenMoves = 3, // the same with all of Kazooie's moves; only in older files
     Randomizer = 4, // starts as Tooie does; see kazooie_randomizer/randomizer.hpp
 };
 

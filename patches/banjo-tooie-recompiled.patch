@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17aa543d7e 100644
+index 51065c7454188b6ca53be01e29a4e4888059ef6c..4f8fa0de5a92b944765458a819f41b01175afab5 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -102,9 +102,11 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
@@ -14,7 +14,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17
      ${CMAKE_SOURCE_DIR}/src/main.cpp
      ${CMAKE_SOURCE_DIR}/src/recomp_api.cpp
      ${CMAKE_SOURCE_DIR}/src/camera_options.cpp
-@@ -114,6 +116,107 @@ set(SOURCES
+@@ -114,6 +116,108 @@ set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/breegull_trace.cpp
      ${CMAKE_SOURCE_DIR}/src/breegull_config.cpp
      ${CMAKE_SOURCE_DIR}/src/register_overlays.cpp
@@ -97,6 +97,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/switches.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mountain_cliff.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/honeycomb_tree.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/hill_bridge.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mountain_fliers.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/tooies_mountain.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/untaught_shoes.cpp
@@ -122,7 +123,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17
      ${CMAKE_SOURCE_DIR}/src/rom_decompression.cpp
      ${CMAKE_SOURCE_DIR}/src/test_harness.cpp
      ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
-@@ -298,7 +401,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
+@@ -298,7 +402,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
  set(RECOMP_FRONTEND_RT64_PATH ${RT64_DIR})
  add_subdirectory(${RECOMPFRONTEND_DIR} ${CMAKE_BINARY_DIR}/RecompFrontend)
  
@@ -133,7 +134,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17
      recompui
      recompinput
 diff --git a/banjotooie.us.toml b/banjotooie.us.toml
-index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..544b9a906e1ef54a72ac6e13e75f3fcecb446eb9 100644
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..02102756f6707926311aa14e26ca69b747b3e88d 100644
 --- a/banjotooie.us.toml
 +++ b/banjotooie.us.toml
 @@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
@@ -145,7 +146,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..544b9a906e1ef54a72ac6e13e75f3fce
  
  # func_80098BA8 is the verified player draw wrapper, so its entry and exit
  # bracket exactly the draws belonging to one player. The identity comes from
-@@ -732,3 +732,883 @@ func = "sumole_entrypoint_16"
+@@ -732,3 +732,908 @@ func = "sumole_entrypoint_16"
  before_vram = 0x80801AA0
  text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
  
@@ -657,7 +658,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..544b9a906e1ef54a72ac6e13e75f3fce
 +[[patches.hook]]
 +func = "gldbstring_entrypoint_1"
 +before_vram = 0x8080003C
-+text = "if (tooie_kz_silo_words(rdram, ctx)) return;"
++text = "if (tooie_kz_silo_words(rdram, ctx) || tooie_kz_hill_words(rdram, ctx)) return;"
 +
 +# Kazooie's choice of which parts of a room to show (src/kazooie_rooms.cpp)
 +[[patches.hook]]
@@ -980,6 +981,31 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..544b9a906e1ef54a72ac6e13e75f3fce
 +before_vram = 0x808001EC
 +text = "tooie_kz_lesson_over(rdram, ctx);"
 +
++[[patches.hook]] # a third line for the molehill at the top (src/kazooie_objects/hill_bridge.cpp)
++func = "func_80800988_chmole_training"
++before_vram = 0x80800988
++text = "tooie_kz_hill_lines(rdram, ctx);"
++
++[[patches.hook]] # its words
++func = "func_808004D0_chmole_training"
++before_vram = 0x8080069C
++text = "tooie_kz_hill_line(rdram, ctx);"
++
++[[patches.hook]] # it has been picked
++func = "chmole_training_entrypoint_0"
++before_vram = 0x808008AC
++text = "tooie_kz_hill_picked(rdram, ctx);"
++
++[[patches.hook]] # which move it is about
++func = "func_80800088_chmole_training"
++before_vram = 0x80800160
++text = "tooie_kz_hill_move(ctx);"
++
++[[patches.hook]] # and what Bottles says
++func = "func_80800088_chmole_training"
++before_vram = 0x808001BC
++text = "tooie_kz_hill_answers(rdram, ctx);"
++
 +[[patches.hook]] # the file select has counted a file's Jiggies (src/kazooie_start.cpp)
 +func = "func_80803738_chgameselect"
 +before_vram = 0x80803788
@@ -1223,7 +1249,7 @@ index b8b3257f82e8a545c240d0c7d3f0c6b79c2d9deb..4a3c5b9b3807e5e0be5341dbf94a277c
  extern "C" std::atomic<uint32_t>* tooie_boot_skip_flag() { return &tooie::cutscene_skip::g_boot_skip; }
  
 diff --git a/src/main.cpp b/src/main.cpp
-index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a676cfe373d 100644
+index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..c3c338914150105014513785e18a96bf3c7f0ca1 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -54,11 +54,15 @@
@@ -1247,7 +1273,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
  const std::string version_string = BT_VERSION;
  #else
 -const std::string version_string = "1.0.0";
-+const std::string version_string = "0.0.77";
++const std::string version_string = "0.0.79";
  #endif
  
  SDL_Window* window = nullptr;
@@ -1391,28 +1417,30 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
      },
  };
  
-@@ -944,6 +989,20 @@ void initialize_config() {
+@@ -944,6 +989,22 @@ void initialize_config() {
                  tooie_all_moves_msg_flag()->store(*on ? 1U : 0U, std::memory_order_relaxed);
              }
          });
 +    // Port option: the seed of the next file begun with the randomizer.
-+    general.add_string_option(
-+        "kt_randomizer_seed",
-+        "Randomizer Seed",
-+        "The seed for the next new TOOIE KAZOOIE RANDOMIZER file. The same numbers or words always give "
-+        "the same shuffle. Leave it empty for a different one each time. Files already begun keep theirs.",
-+        "");
-+    general.add_option_change_callback("kt_randomizer_seed",
-+        [](recomp::config::ConfigValueVariant cur_value, recomp::config::ConfigValueVariant,
-+           recomp::config::OptionChangeContext) {
-+            if (const std::string* text = std::get_if<std::string>(&cur_value)) {
-+                tooie::kazooie::randomizer::set_wanted_seed(*text);
-+            }
-+        });
++    if constexpr (tooie::kazooie::randomizer::kOffered) {
++        general.add_string_option(
++            "kt_randomizer_seed",
++            "Randomizer Seed",
++            "The seed for the next new TOOIE KAZOOIE RANDOMIZER file. The same numbers or words always give "
++            "the same shuffle. Leave it empty for a different one each time. Files already begun keep theirs.",
++            "");
++        general.add_option_change_callback("kt_randomizer_seed",
++            [](recomp::config::ConfigValueVariant cur_value, recomp::config::ConfigValueVariant,
++               recomp::config::OptionChangeContext) {
++                if (const std::string* text = std::get_if<std::string>(&cur_value)) {
++                    tooie::kazooie::randomizer::set_wanted_seed(*text);
++                }
++            });
++    }
      general.add_bool_option(
          "bt_show_debug_coords",
          "Show Debug Coordinates",
-@@ -1156,6 +1215,47 @@ static constexpr recompui::Color kOptionPlate{10, 12, 18, 205};
+@@ -1156,6 +1217,47 @@ static constexpr recompui::Color kOptionPlate{10, 12, 18, 205};
  static constexpr recompui::Color kOptionPlateActive{0, 38, 117, 240};
  static constexpr recompui::Color kOptionText{245, 245, 245, 255};
  
@@ -1460,7 +1488,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
  void initialize_launcher_menu(recompui::LauncherMenu* menu) {
      g_recompui_ready.store(true, std::memory_order_release);
      initialize_overlay_contexts();
-@@ -1181,8 +1281,11 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+@@ -1181,8 +1283,11 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
          game.game_id, game.mod_game_id, game.display_name,
          game.thumbnail_bytes,
          recompui::GameOptionsMenuLayout::Right);
@@ -1473,7 +1501,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
      game_options->add_setup_controls_option();
      game_options->add_settings_option();
      game_options->add_mods_option();
-@@ -1195,11 +1298,12 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+@@ -1195,11 +1300,12 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
      game_options->set_width(30.0f, recompui::Unit::Percent);
  
      for (recompui::GameOption* option : game_options->get_options()) {
@@ -1490,7 +1518,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
          if (recompui::Label* label = option->get_label()) {
              // Size *and* line box. recompui's typography presets set
              // `line_height = font_size` as a fixed dp value
-@@ -1235,6 +1339,15 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+@@ -1235,6 +1341,15 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
          option->hover_disabled_style.set_background_color(kOptionPlate);
      }
  
@@ -1506,7 +1534,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
  }
  
  int main(int argc, char** argv) {
-@@ -1297,7 +1410,7 @@ int main(int argc, char** argv) {
+@@ -1297,7 +1412,7 @@ int main(int argc, char** argv) {
      }
      std::fprintf(stderr, "[tooie] step nfd\n"); std::fflush(stderr);
  
@@ -1515,7 +1543,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a67
      recompui::programconfig::set_program_id(u8"BanjoTooieRecompiled");
  
      // recompui requires a primary font and the project stylesheet under
-@@ -1316,11 +1429,6 @@ int main(int argc, char** argv) {
+@@ -1316,11 +1431,6 @@ int main(int argc, char** argv) {
      recompui::register_extra_font("LatoLatin-Bold.ttf");
      recompui::register_extra_font("LatoLatin-Italic.ttf");
      recompui::register_extra_font("LatoLatin-BoldItalic.ttf");

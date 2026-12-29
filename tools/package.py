@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collects a finished build into a folder that others can use without compiling:
 
-    python tools/package.py 0.0.77          makes dist/KazooieTooie-0.0.77-windows-x64/
+    python tools/package.py 0.0.79          makes dist/KazooieTooie-0.0.79-windows-x64/
 
 Run it after build.py, on Windows. Zipping the folder is left to you. It leaves out the
 menu font that may not be passed on (see LICENSES.md), and adds the licence texts of

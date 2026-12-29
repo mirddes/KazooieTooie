@@ -21,9 +21,6 @@ extern "C" {
 void func_800C6E38(uint8_t* rdram, recomp_context* ctx);
 void func_800C70B0(uint8_t* rdram, recomp_context* ctx);
 void func_800DAC78(uint8_t* rdram, recomp_context* ctx);
-void func_80100094(uint8_t* rdram, recomp_context* ctx);
-void func_80106790(uint8_t* rdram, recomp_context* ctx);
-void _gcnewoption_entrypoint_40(uint8_t* rdram, recomp_context* ctx);
 void _glsavegame_entrypoint_2(uint8_t* rdram, recomp_context* ctx);
 void _glsavegame_entrypoint_4(uint8_t* rdram, recomp_context* ctx);
 void func_80800478_chgameselect(uint8_t* rdram, recomp_context* ctx);
@@ -82,27 +79,24 @@ constexpr uint32_t kOpeningMoves = 1 << 0x0 | 1 << 0x3 | 1 << 0x4 | 1 << 0x5 |
 
 // Numbers that no table of the game's strings has.
 constexpr int32_t kFirstWords = 0x60;
-constexpr std::array<std::string_view, 6> kWords = {
+constexpr std::array<std::string_view, 5> kWords = {
     "KAZOOIE TOOIE LINEAR PROGRESSION",
     "KAZOOIE TOOIE OPEN KAZOOIE MOVES",
-    "KAZOOIE TOOIE OPEN TOOIE MOVES",
     "TOOIE KAZOOIE BACKTRACKING",
     "TOOIE KAZOOIE RANDOMIZER",
     "WHERE DO YOU WANT TO START?",
 };
 // In the order of the lines, which is not that of the numbers kept with a file.
-constexpr std::array<StartKind, 5> kKinds = {
-    StartKind::Kazooie, StartKind::KazooieOpen, StartKind::KazooieOpenMoves,
-    StartKind::Tooie, StartKind::Randomizer};
+// KazooieOpenMoves is no longer offered, but files begun with it still play.
+constexpr std::array<StartKind, 4> kKinds = {
+    StartKind::Kazooie, StartKind::KazooieOpen, StartKind::Tooie,
+    StartKind::Randomizer};
+// The randomizer is the last, to be left out when it is not offered.
+constexpr uint32_t kLineCount = kKinds.size() - (randomizer::kOffered ? 0 : 1);
 // Tooie's own pictures beside the lines: Kazooie for the starts in Kazooie and
 // Banjo for Tooie.
-constexpr std::array<uint32_t, 5> kFaces = {0xD, 0xD, 0xD, 0xC, 0xC};
-constexpr uint32_t kTooieLine = 3;
-// The game puts the lines 0x20 apart, which leaves room for four above the words at
-// the bottom.
-constexpr uint32_t kLineLeft = 0x41;
-constexpr uint32_t kLineTop = 0x22;
-constexpr uint32_t kLineHeight = 0x1A;
+constexpr std::array<uint32_t, 4> kFaces = {0xD, 0xD, 0xC, 0xC};
+constexpr uint32_t kTooieLine = 2;
 constexpr uint32_t kLongestWords = 40;
 
 bool g_allowed = false;
@@ -158,14 +152,6 @@ gpr words(uint8_t* rdram, uint32_t line) {
         MEM_B(i, at) = i < kWords[line].size() ? kWords[line][i] : 0;
     }
     return at;
-}
-
-// As func_80802E38_chgameselect does last, but closer together.
-void place_lines(uint8_t* rdram, const recomp_context& now, gpr list) {
-    const gpr record = call(rdram, now, func_80106790, list);
-    const gpr lines = call(rdram, now, func_80100094, record, 0);
-    call(rdram, now, _gcnewoption_entrypoint_40, lines, kLineLeft, kLineTop, kLineHeight,
-         std::bit_cast<int32_t>(0.8F), std::bit_cast<int32_t>(1.0F));
 }
 
 struct Room {
@@ -262,15 +248,14 @@ extern "C" int tooie_kz_start_menu(uint8_t* rdram, recomp_context* ctx) {
     const gpr list = MEM_W(kList, record);
     // Opens on Tooie: what the file did before there was a choice.
     call(rdram, now, func_80801658_chgameselect, MEM_W(kFigure, record), 1);
-    call(rdram, now, func_80802D40_chgameselect, list, kKinds.size(), 0);
-    for (uint32_t i = 0; i < kKinds.size(); i++) {
+    call(rdram, now, func_80802D40_chgameselect, list, kLineCount, 0);
+    for (uint32_t i = 0; i < kLineCount; i++) {
         call(rdram, now, func_80802DB4_chgameselect, list, i, kFirstWords + i,
              -1, -1, kFaces[i]);
     }
     // Any of the game's string tables will do: all the words asked for are ours.
     constexpr gpr kStrings = 0x18DE;
     call(rdram, now, func_80802E38_chgameselect, list, kStrings, kTooieLine, 0);
-    place_lines(rdram, now, list);
     call(rdram, now, func_808026C8_chgameselect, MEM_W(kTextBox, record),
          kFirstWords + kKinds.size());
     ctx->r2 = -1;
@@ -280,7 +265,7 @@ extern "C" int tooie_kz_start_menu(uint8_t* rdram, recomp_context* ctx) {
 extern "C" int tooie_kz_start_picked(uint8_t* rdram, recomp_context* ctx) {
     if (!g_menu_open) return 0;
     const auto line = static_cast<uint32_t>(ctx->r6);
-    if (line >= kKinds.size()) return 1;
+    if (line >= kLineCount) return 1;
     g_menu_open = false;
     g_picked = true;
     g_new_kind = kKinds[line];

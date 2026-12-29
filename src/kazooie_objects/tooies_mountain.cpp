@@ -14,6 +14,7 @@ extern "C" {
 #include "../kazooie_enemies/enemies.hpp"
 #include "../kazooie_layout.hpp"
 #include "../kazooie_pieces.hpp"
+#include "hill_bridge.hpp"
 #include "honeycomb_tree.hpp"
 #include "miniz.h"
 #include "object_ids.hpp"
@@ -218,6 +219,7 @@ std::vector<uint8_t> join_mountains(std::span<const uint8_t> tooie,
         lessons += lesson;
         guests.push_back(guest);
     }
+    add_bridge(guests);
     enemy_records(kMountainGuests, records, std::move(places));
     // Its models are the trees. The rest is grass and flowers, and Tooie has its own.
     std::erase_if(props, [](const Prop& prop) { return (prop[11] & kModelProp) == 0; });
