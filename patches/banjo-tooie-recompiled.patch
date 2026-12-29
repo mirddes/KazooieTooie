@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 51065c7454188b6ca53be01e29a4e4888059ef6c..35fd4a2a103e034a60f41e4d6635cfdbbae23724 100644
+index 51065c7454188b6ca53be01e29a4e4888059ef6c..e2b16b08bf887322cd3b1f80bbcb7d17aa543d7e 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -102,9 +102,11 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
@@ -14,7 +14,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..35fd4a2a103e034a60f41e4d6635cfdb
      ${CMAKE_SOURCE_DIR}/src/main.cpp
      ${CMAKE_SOURCE_DIR}/src/recomp_api.cpp
      ${CMAKE_SOURCE_DIR}/src/camera_options.cpp
-@@ -114,6 +116,106 @@ set(SOURCES
+@@ -114,6 +116,107 @@ set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/breegull_trace.cpp
      ${CMAKE_SOURCE_DIR}/src/breegull_config.cpp
      ${CMAKE_SOURCE_DIR}/src/register_overlays.cpp
@@ -112,6 +112,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..35fd4a2a103e034a60f41e4d6635cfdb
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_save.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_first_times.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_scenes.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_rom.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_start.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_synth.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_text.cpp
@@ -121,7 +122,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..35fd4a2a103e034a60f41e4d6635cfdb
      ${CMAKE_SOURCE_DIR}/src/rom_decompression.cpp
      ${CMAKE_SOURCE_DIR}/src/test_harness.cpp
      ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
-@@ -298,7 +400,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
+@@ -298,7 +401,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
  set(RECOMP_FRONTEND_RT64_PATH ${RT64_DIR})
  add_subdirectory(${RECOMPFRONTEND_DIR} ${CMAKE_BINARY_DIR}/RecompFrontend)
  
@@ -1216,7 +1217,7 @@ index b8b3257f82e8a545c240d0c7d3f0c6b79c2d9deb..4a3c5b9b3807e5e0be5341dbf94a277c
  extern "C" std::atomic<uint32_t>* tooie_boot_skip_flag() { return &tooie::cutscene_skip::g_boot_skip; }
  
 diff --git a/src/main.cpp b/src/main.cpp
-index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ffd7b2f181c5a4e478507ddee01c50a10287ec86 100644
+index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..d5edc40eff6d9c957d9830c487485a676cfe373d 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -54,11 +54,15 @@
@@ -1240,7 +1241,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ffd7b2f181c5a4e478507ddee01c50a1
  const std::string version_string = BT_VERSION;
  #else
 -const std::string version_string = "1.0.0";
-+const std::string version_string = "0.0.76";
++const std::string version_string = "0.0.77";
  #endif
  
  SDL_Window* window = nullptr;
@@ -1405,7 +1406,68 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ffd7b2f181c5a4e478507ddee01c50a1
      general.add_bool_option(
          "bt_show_debug_coords",
          "Show Debug Coordinates",
-@@ -1195,11 +1254,12 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+@@ -1156,6 +1215,47 @@ static constexpr recompui::Color kOptionPlate{10, 12, 18, 205};
+ static constexpr recompui::Color kOptionPlateActive{0, 38, 117, 240};
+ static constexpr recompui::Color kOptionText{245, 245, 245, 255};
+ 
++// The button that asks for the Kazooie ROM, and the line above the buttons that
++// says why. Both go away once there is one.
++void add_kazooie_option(recompui::GameOptionsMenu* options, recompui::Label* note) {
++    const std::filesystem::path folder = recompui::file::get_app_folder_path();
++    const auto found = tooie::kazooie::find_rom(folder);
++    if (!found.path.empty()) {
++        note->display_hide();
++        return;
++    }
++    if (found.wrong_version.empty()) {
++        note->set_text("Banjo-Kazooie isn't added yet. Without it, you only get Banjo-Tooie.");
++    } else {
++        const std::u8string name = found.wrong_version.filename().u8string();
++        note->set_text("\"" + std::string(name.begin(), name.end()) +
++                       "\" is the wrong version of Banjo-Kazooie. You need USA 1.0.");
++    }
++    recompui::GameOption* option = options->add_option("Add Kazooie ROM", nullptr);
++    option->set_callback([options, option, note, folder]() {
++        recompui::file::open_file_dialog([=](bool picked, const std::filesystem::path& path) {
++            if (!picked) return;
++            const auto kind = tooie::kazooie::check_rom(path);
++            if (kind != tooie::kazooie::RomKind::Good) {
++                recompui::message_box(tooie::kazooie::rom_problem(kind).c_str());
++                return;
++            }
++            if (!tooie::kazooie::keep_rom(path, folder)) {
++                recompui::message_box("The ROM is the right one, but a copy of it couldn't be saved.\n"
++                                      "Check that there is 16 MB of free space, and that the game's "
++                                      "folder isn't write-protected.");
++                return;
++            }
++            recompui::ContextId context = recompui::get_launcher_context_id();
++            const bool opened = context.open_if_not_already();
++            note->display_hide();
++            option->display_hide();
++            options->get_start_game_option()->focus();
++            if (opened) context.close();
++        });
++    });
++}
++
+ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+     g_recompui_ready.store(true, std::memory_order_release);
+     initialize_overlay_contexts();
+@@ -1181,8 +1281,11 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+         game.game_id, game.mod_game_id, game.display_name,
+         game.thumbnail_bytes,
+         recompui::GameOptionsMenuLayout::Right);
+-    game_options->add_start_game_or_load_rom_option("Select ROM",
++    auto* kazooie_note = recompui::get_current_context().create_element<recompui::Label>(
++        game_options, "", recompui::theme::Typography::Body);
++    game_options->add_start_game_or_load_rom_option("Add Tooie ROM",
+                                                     "Start Game");
++    add_kazooie_option(game_options, kazooie_note);
+     game_options->add_setup_controls_option();
+     game_options->add_settings_option();
+     game_options->add_mods_option();
+@@ -1195,11 +1298,12 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
      game_options->set_width(30.0f, recompui::Unit::Percent);
  
      for (recompui::GameOption* option : game_options->get_options()) {
@@ -1422,7 +1484,23 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ffd7b2f181c5a4e478507ddee01c50a1
          if (recompui::Label* label = option->get_label()) {
              // Size *and* line box. recompui's typography presets set
              // `line_height = font_size` as a fixed dp value
-@@ -1297,7 +1357,7 @@ int main(int argc, char** argv) {
+@@ -1235,6 +1339,15 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+         option->hover_disabled_style.set_background_color(kOptionPlate);
+     }
+ 
++    kazooie_note->set_font_family("LatoLatin");
++    kazooie_note->set_font_size(32.0f);
++    kazooie_note->set_line_height(40.0f);
++    kazooie_note->set_width(100.0f, recompui::Unit::Percent);
++    kazooie_note->set_padding(16.0f);
++    kazooie_note->set_border_radius(8.0f);
++    kazooie_note->set_text_align(recompui::TextAlign::Center);
++    kazooie_note->set_background_color(kOptionPlate);
++    kazooie_note->set_color(kOptionText);
+ }
+ 
+ int main(int argc, char** argv) {
+@@ -1297,7 +1410,7 @@ int main(int argc, char** argv) {
      }
      std::fprintf(stderr, "[tooie] step nfd\n"); std::fflush(stderr);
  
@@ -1431,7 +1509,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ffd7b2f181c5a4e478507ddee01c50a1
      recompui::programconfig::set_program_id(u8"BanjoTooieRecompiled");
  
      // recompui requires a primary font and the project stylesheet under
-@@ -1316,11 +1376,6 @@ int main(int argc, char** argv) {
+@@ -1316,11 +1429,6 @@ int main(int argc, char** argv) {
      recompui::register_extra_font("LatoLatin-Bold.ttf");
      recompui::register_extra_font("LatoLatin-Italic.ttf");
      recompui::register_extra_font("LatoLatin-BoldItalic.ttf");

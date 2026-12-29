@@ -51,9 +51,6 @@ namespace tooie::kazooie {
 namespace {
 
 // --- Kazooie (US 1.0) ------------------------------------------------------
-constexpr size_t kKazooieSize = 0x1000000;
-constexpr uint32_t kKazooieCrc1 = 0xA4BF9306;
-constexpr uint32_t kKazooieCrc2 = 0xBF0CDFD1;
 constexpr uint32_t kKazooieAssetTable = 0x5E90;
 constexpr uint16_t kFirstLevelModel = 0x146B;
 constexpr uint16_t kLastLevelModel = 0x1515;
@@ -564,27 +561,6 @@ std::vector<uint8_t> read_asset(std::span<const uint8_t> rom,
     return inflate_raw(data.subspan(6), be32(data, 2));
 }
 
-std::vector<uint8_t> load_rom(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    std::vector<uint8_t> rom{std::istreambuf_iterator<char>(file),
-                             std::istreambuf_iterator<char>()};
-    if (rom.size() != kKazooieSize) return {};
-    size_t unit = 0;
-    if (rom[0] == 0x80) unit = 1;
-    if (rom[0] == 0x37) unit = 2;
-    if (rom[0] == 0x40) unit = 4;
-    if (unit == 0) return {};
-    if (unit > 1) {
-        for (size_t i = 0; i < rom.size(); i += unit) {
-            std::reverse(rom.begin() + i, rom.begin() + i + unit);
-        }
-    }
-    if (be32(rom, 0x10) != kKazooieCrc1 || be32(rom, 0x14) != kKazooieCrc2) {
-        return {};
-    }
-    return rom;
-}
-
 uint16_t tooie_asset_id(uint16_t id) {
     if (id < kFirstLevelModel || id > kLastLevelModel) return 0;
     return static_cast<uint16_t>(kFirstSlot + (id - kFirstLevelModel));
@@ -986,15 +962,16 @@ static void start_pieces(std::span<const uint8_t> rom) {
 }
 
 void import_if_present(const std::filesystem::path& folder) {
-    const char* override_path = std::getenv("KT_KAZOOIE_ROM");
-    const std::filesystem::path path =
-        override_path ? std::filesystem::path(override_path)
-                      : folder / "kazooie.z64";
-    std::error_code ignored;
-    if (!std::filesystem::exists(path, ignored)) return;
-    const std::vector<uint8_t> rom = load_rom(path);
+    const FoundRom found = find_rom(folder);
+    if (found.path.empty()) {
+        std::fprintf(stderr, found.wrong_version.empty()
+                                 ? "[kazooie] no Banjo-Kazooie ROM found\n"
+                                 : "[kazooie] not the US 1.0 Banjo-Kazooie ROM\n");
+        return;
+    }
+    const std::vector<uint8_t> rom = load_rom(found.path);
     if (rom.empty()) {
-        std::fprintf(stderr, "[kazooie] not the US 1.0 Banjo-Kazooie ROM\n");
+        std::fprintf(stderr, "[kazooie] could not read the Banjo-Kazooie ROM\n");
         return;
     }
     const std::span<const uint8_t> loaded = recomp::get_rom();

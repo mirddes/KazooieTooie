@@ -53,7 +53,7 @@ report them.
 
 ## Progress
 
-This describes version 0.0.76. **Most of what was added lately has only been compiled and
+This describes version 0.0.77. **Most of what was added lately has only been compiled and
 started, not played**, so read "in place" as "the code is there", not as "it works".
 [STATUS.md](STATUS.md) says what has been tested.
 
@@ -93,17 +93,14 @@ data, not by playing. "With code" means that something in the game gives that Ji
 Nothing to install or compile. You need two ROM files of your own, both the **USA** versions:
 **Banjo-Tooie (USA)** and **Banjo-Kazooie (USA) 1.0**. European, Japanese and Kazooie 1.1 ROMs don't work.
 
-1. **Download** `KazooieTooie-0.0.76-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
+1. **Download** `KazooieTooie-0.0.77-windows-x64.zip` from the [Releases page](https://github.com/mirddes/KazooieTooie/releases).
 2. **Unzip it.** Right-click the file, choose **Extract All**, and open the new folder. Don't start the game from inside the zip.
-3. **Add Banjo-Kazooie.** Copy its ROM into that folder, next to `KazooieTooie.exe`, and rename it to `kazooie.z64`. Rename it like that even if it ended in `.n64` or `.v64`.
-4. **Start `KazooieTooie.exe`.** If Windows says it protected your PC, that is because the program isn't signed: click **More info**, then **Run anyway**.
-5. **Add Banjo-Tooie.** Click **Select ROM** and pick its ROM, wherever it is. You only do this once.
-6. Click **Start Game**.
+3. **Start `KazooieTooie.exe`.** If Windows says it protected your PC, that is because the program isn't signed: click **More info**, then **Run anyway**.
+4. **Add your ROMs.** Click **Add Tooie ROM** and pick your Banjo-Tooie ROM, then **Add Kazooie ROM** and pick your Banjo-Kazooie ROM. They can have any name, and end in `.z64`, `.n64` or `.v64`. If one is in a zip, unzip it first. You only do this once: the game keeps its own copies in its folder, and leaves your files alone.
+5. Click **Start Game**.
 
-**No question about where to start when you begin a new file?** Then Banjo-Kazooie wasn't found, and
-you only have Banjo-Tooie. Check that it is the right version and the name is exactly `kazooie.z64`.
-Windows may hide the ending, so that the file is really called `kazooie.z64.z64`. To see it, choose
-**View**, **Show**, **File name extensions** in the folder's window.
+**Can't see Add Kazooie ROM?** Then it already found your ROM. It also finds one that is simply
+in its folder, under any name. Without Banjo-Kazooie you can still play, but only Banjo-Tooie.
 
 It needs 64-bit Windows 10 or 11 and a graphics card with Direct3D 12 or Vulkan 1.2. Your saves and
 settings stay in that folder. On Linux, [build it yourself](#build-it-yourself).

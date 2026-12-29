@@ -13,6 +13,7 @@
 // are read from the player's ROM, converted in memory, and appended to the
 // in-memory Tooie ROM image under asset ids the retail game leaves empty. The
 // ROM files themselves are only ever read.
+#include "kazooie_rom.hpp"
 #include "recomp.h"
 
 namespace tooie::kazooie {
@@ -25,9 +26,6 @@ std::vector<uint8_t> convert_model(std::span<const uint8_t> model,
 // Reads one asset, inflating it if needed. Empty if the slot is empty or bad.
 std::vector<uint8_t> read_asset(std::span<const uint8_t> kazooie_rom,
                                 uint32_t asset_id);
-
-// Accepts .z64, .v64 and .n64 byte orders. Empty unless it is the US 1.0 game.
-std::vector<uint8_t> load_rom(const std::filesystem::path& path);
 
 // The Tooie asset id a Kazooie level model is placed at, or 0.
 uint16_t tooie_asset_id(uint16_t kazooie_asset_id);
@@ -45,8 +43,8 @@ struct ImportResult {
 ImportResult import_levels(std::vector<uint8_t>& tooie_rom,
                            std::span<const uint8_t> kazooie_rom);
 
-// Looks for the Kazooie ROM (KT_KAZOOIE_ROM, else `kazooie.z64` in `folder`)
-// and adds its levels to the running game's ROM. Without one, Tooie is left
+// Looks for the Kazooie ROM (find_rom() in kazooie_rom.hpp) and adds its levels
+// to the running game's ROM. Without one, Tooie is left
 // exactly as it was. Call after the Tooie ROM is loaded and before it runs.
 void import_if_present(const std::filesystem::path& folder);
 

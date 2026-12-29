@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collects a finished build into a folder that others can use without compiling:
 
-    python tools/package.py 0.0.76          makes dist/KazooieTooie-0.0.76-windows-x64/
+    python tools/package.py 0.0.77          makes dist/KazooieTooie-0.0.77-windows-x64/
 
 Run it after build.py, on Windows. Zipping the folder is left to you. It leaves out the
 menu font that may not be passed on (see LICENSES.md), and adds the licence texts of
@@ -26,15 +26,14 @@ You need two ROM files of your own: Banjo-Tooie (USA) and Banjo-Kazooie (USA) 1.
 Other versions don't work. Nobody here can give you ROMs.
 
 1. Unzip everything first. Don't start the game from inside the zip.
-2. Copy your Banjo-Kazooie ROM into this folder, next to KazooieTooie.exe, and rename
-   it to kazooie.z64, even if it ended in .n64 or .v64.
-3. Start KazooieTooie.exe. If Windows says it protected your PC, click More info, then
+2. Start KazooieTooie.exe. If Windows says it protected your PC, click More info, then
    Run anyway. The program isn't signed.
-4. Click Select ROM and pick your Banjo-Tooie ROM. You only do this once.
-5. Click Start Game.
+3. Click Add Tooie ROM and pick your Banjo-Tooie ROM. Then click Add Kazooie ROM and pick
+   your Banjo-Kazooie ROM. Any file name works, and .z64, .n64 or .v64. You only do this
+   once: the game keeps its own copies in this folder, and leaves your files alone.
+4. Click Start Game.
 
-If a new file doesn't ask where you want to start, Banjo-Kazooie wasn't found. Check its
-version and its name. Windows may hide the ending, so that it is really kazooie.z64.z64.
+If there is no Add Kazooie ROM button, the game already found that ROM in its folder.
 
 Your saves and settings stay in this folder. Unpack a newer version into its own folder,
 and copy your saves over if you want to keep them.
