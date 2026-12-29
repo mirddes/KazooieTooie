@@ -45,6 +45,7 @@ constexpr uint32_t kPlayerFalls = actor::kOwnC;
 constexpr float kAppears = 5.0F; // a frame
 constexpr float kXGoes = 200.0F / 30.0F;
 constexpr float kReach = 170.0F;
+constexpr uint16_t kSeenFrom = 30000; // from anywhere in the world
 
 int32_t progress() { return static_cast<int32_t>(save().flag_bits(kProgress, 3)); }
 
@@ -71,11 +72,22 @@ void place_x(Thing& maker, int32_t step) {
 }
 
 void place_treasure(Thing& maker) {
-    if (save().flag(kJiggyFlags + kJiggy)) return;
     Vec at = kHunt[kSteps - 1].at;
     Vec floor;
     if (maker.find_floor(at, floor)) at.y = floor.y;
-    maker.spawn(kTreasure, at);
+    uint8_t* const rdram = maker.memory();
+    const gpr treasure = maker.spawn(kTreasure, at);
+    if (treasure != 0) MEM_W(actor::kNumber, treasure) = kSteps;
+}
+
+// The marks lie on the ground: what stands nearer to the camera hides them, but they
+// hide nothing themselves. The game's own objects have 1 here, for both.
+void lie_flat(Thing& mark) {
+    constexpr uint32_t kDepthByte = 0x7A; // the top two bits
+    constexpr uint8_t kOnlyCompare = 2;
+    uint8_t* const rdram = mark.memory();
+    MEM_B(kDepthByte, mark.actor()) = static_cast<int8_t>(
+        (MEM_BU(kDepthByte, mark.actor()) & 0x3F) | kOnlyCompare << 6);
 }
 
 // Appears, stays while its number is the player's, and goes.
@@ -85,6 +97,7 @@ void fade(Thing& mark, bool wanted, float goes) {
         mark.number(kShown) + (wanted ? kAppears : -goes) * frames, 0.0F, 255.0F);
     mark.set_number(kShown, shown);
     set_opacity(mark.memory(), mark.actor(), shown);
+    lie_flat(mark);
     if (!wanted && shown <= 0.0F) mark.remove();
 }
 
@@ -102,7 +115,9 @@ void x_update(uint8_t* rdram, recomp_context* ctx) {
         if (step == 0 && progress() > 0) { // back in the map during the hunt
             place_sign(mark, progress());
             place_x(mark, progress());
-            if (progress() == kSteps) place_treasure(mark);
+            if (progress() == kSteps && !save().flag(kJiggyFlags + kJiggy)) {
+                place_treasure(mark);
+            }
             mark.remove();
             return;
         }
@@ -145,6 +160,12 @@ void treasure_init(uint8_t* rdram, recomp_context* ctx) {
 
 void treasure_update(uint8_t* rdram, recomp_context* ctx) {
     Thing treasure(rdram, ctx);
+    if (treasure.word(actor::kNumber) != kSteps) {
+        // The map has one of its own, for the parade at the end of Kazooie. In play
+        // only the last X makes it.
+        treasure.remove();
+        return;
+    }
     if (treasure.word(actor::kStep) != 0) { // hit
         Vec at = treasure.position();
         treasure.give_jiggy(kJiggy, at);
@@ -194,7 +215,8 @@ void register_treasure_hunt() {
         def.marker = kPlainMarker;
         def.model = tooie_asset(model);
         def.update = id == kRedX ? x_update : sign_update;
-        def.draw = kDrawSeeThrough;
+        def.draw_distance = kSeenFrom;
+        def.flags_24 = kReachesFar; // as in Kazooie
         def.flags_3c = kUsualFlags | kNoContact;
         register_actor(def);
     }

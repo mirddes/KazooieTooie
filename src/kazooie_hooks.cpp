@@ -3,6 +3,7 @@
 #include <array>
 
 #include "kazooie_actors.hpp"
+#include "kazooie_import.hpp"
 #include "kazooie_layout.hpp"
 #include "kazooie_objects/egg_kinds.hpp"
 #include "kazooie_objects/lair_progress.hpp"
@@ -76,6 +77,11 @@ extern "C" int tooie_kz_actor(uint8_t*, recomp_context* ctx) {
     if (function == 0) return 0;
     ctx->r2 = static_cast<int32_t>(function);
     return 1;
+}
+
+extern "C" void tooie_kz_layout(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r4 = tooie::kazooie::layout_number(static_cast<uint32_t>(ctx->r4));
 }
 
 extern "C" int tooie_kz_prop(uint8_t* rdram, recomp_context* ctx, int is_model) {

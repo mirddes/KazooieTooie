@@ -2,7 +2,7 @@
 #define __TOOIE_KAZOOIE_EGG_KINDS_HPP__
 
 #include <cstdint>
-#include <span>
+#include <functional>
 #include <vector>
 
 #include "collectables.hpp"
@@ -14,8 +14,10 @@ namespace tooie::kazooie {
 
 constexpr uint32_t kBlueEggSprite = 0x6D7; // Kazooie's
 
-// Pictures of the other kinds: Kazooie's egg in their colours.
-void add_egg_pictures(std::span<const uint8_t> kazooie_rom, std::vector<Asset>& assets);
+// Adds Tooie's own sprites of the five kinds, blue included, set up to lie about
+// as Kazooie's do. `tooie_asset` returns an asset of Tooie's unpacked, or nothing.
+using TooieAsset = std::function<std::vector<uint8_t>(uint16_t)>;
+void add_egg_pictures(const TooieAsset& tooie_asset, std::vector<Asset>& assets);
 
 void restart_egg_kinds(); // for a new map
 void update_egg_kinds(Game& game);

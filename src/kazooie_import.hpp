@@ -38,6 +38,7 @@ struct ImportResult {
     uint32_t failed = 0;
     size_t bytes = 0;
     bool lobby = false; // both of the lair lobby's models are in place
+    bool title = false; // the scene of Kazooie's title can be shown
 };
 
 // Adds every Kazooie level model to the Tooie ROM image the game reads.
@@ -60,6 +61,10 @@ uint32_t tooie_map(uint8_t kazooie_map);
 // The Kazooie map that a Tooie map number stands for, or 0 if it is Tooie's.
 uint8_t kazooie_map(uint32_t tooie_map);
 
+// The map whose layout Tooie should load for `map`. The lobby's and Spiral Mountain's
+// are not their own.
+uint32_t layout_number(uint32_t map);
+
 // Puts the wanted Kazooie map in Tooie's own map lists. Call before every
 // overlay function, with its first two arguments.
 void before_overlay_call(uint8_t* rdram, uint32_t overlay_index,
@@ -73,6 +78,8 @@ void on_overlay_loaded(uint8_t* rdram, uint32_t overlay_index,
 // Gives the pause menu a picture of a Mumbo token (kazooie_pause.cpp). For when
 // the overlay that draws the counters has loaded.
 void show_token_icon(uint8_t* rdram, uint32_t code_base);
+void show_caterpillar_icon(uint8_t* rdram, uint32_t code_base);
+void set_lives_icon(uint8_t* rdram, bool lives); // or the caterpillar's again
 
 // Ends Mumbo's magic where Kazooie does. Call once a frame.
 void update_forms(uint8_t* rdram, recomp_context* ctx);

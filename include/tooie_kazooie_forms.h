@@ -29,6 +29,10 @@ int tooie_kz_form_shadow_model(uint8_t* rdram, recomp_context* ctx);
 // The player's size: 3 or 2 floats to write, or 0 to return its scale.
 int tooie_kz_form_size(uint8_t* rdram, recomp_context* ctx, int count);
 
+// In func_800A0714, after it has hidden the parts of the player's model that come and
+// go: shows the walrus's sled. The player is in s0, the model's number on the stack.
+void tooie_kz_form_parts(uint8_t* rdram, recomp_context* ctx);
+
 // Kazooie's forms share Banjo's health.
 void tooie_kz_form_health(recomp_context* ctx);
 int tooie_kz_form_health_moves(recomp_context* ctx);

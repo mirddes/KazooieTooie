@@ -38,6 +38,9 @@ bool switch_scene_shows();
 // The scene leaves a world only for a moment: it isn't a new visit.
 bool scene_keeps_level();
 
+// Whether one of these scenes has the view, or is on its way there or back.
+bool door_scene_running();
+
 // Whether the scene of this picture's door is on or about to be, and has come to
 // its opening.
 bool door_scene_on(uint32_t picture);

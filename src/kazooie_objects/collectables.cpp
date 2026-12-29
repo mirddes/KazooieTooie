@@ -9,8 +9,9 @@
 #include "../kazooie_notes.hpp"
 #include "collectable_places.hpp"
 #include "counter_pictures.hpp"
-#include "egg_kinds.hpp"
+#include "extra_lives.hpp"
 #include "object_ids.hpp"
+#include "vile_counters.hpp"
 
 namespace tooie::kazooie {
 namespace {
@@ -55,12 +56,14 @@ std::vector<Asset> start_collectables(std::span<const uint8_t> rom) {
             std::fprintf(stderr, "[kazooie] cannot read the layout of map 0x%02X\n",
                          map);
         }
+        life_places().add_map(map, layout);
     }
+    std::fprintf(stderr, "[lives] %zu statues placed\n", life_places().placed());
     std::vector<Asset> assets;
     register_notes(add_sprite(rom, kKazooieNoteSprite, kNoteSprite, assets));
     register_token(add_sprite(rom, kKazooieTokenSprite, kTokenSprite, assets));
-    add_egg_pictures(rom, assets);
     start_counter_pictures(rom);
+    start_vile_counters(rom);
     register_jiggy();
     register_honeycomb();
     register_extra_life();

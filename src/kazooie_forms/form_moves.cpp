@@ -112,6 +112,10 @@ constexpr std::array<FormMoves, kFormCount> kForms{{
 }};
 
 constexpr uint32_t kBiteSound = 0x6D;
+constexpr uint32_t kSmackSound = 0x4C;
+constexpr uint32_t kYumSound = 0xAE;
+constexpr uint32_t kCoughSound = 0xA0;
+constexpr uint32_t kShakeSound = 0xC6;
 
 // --- Tooie's functions. All take the player first.
 
@@ -271,6 +275,13 @@ public:
         call(function, game_.vector());
     }
 
+    // For the functions that fill in three floats.
+    std::array<float, 3> ask_vector(uint32_t function) {
+        const gpr at = game_.vector();
+        call(function, at);
+        return {read_float(rdram, at), read_float(rdram, at + 4), read_float(rdram, at + 8)};
+    }
+
     uint32_t state(Move move) const { return form_state(index, move); }
     void go(uint32_t state) { call(fn::kSetState, state); }
     bool pressed(uint32_t button) { return call(fn::kPressed, button) != 0; }
@@ -317,13 +328,14 @@ public:
     void blink() {
         if (moves.blinks) call(fn::kBlink, 0);
     }
-    void steer() {
+    void steer() { steer_to(moves.top_speed); }
+    void steer_to(float top_speed) {
         const float zone = call_float(fn::kStickInZone);
         float speed = 0.0F;
         if (stick_used()) {
             ctx_->f12.fl = zone;
             ctx_->f14.fl = kSlowestSpeed;
-            call_on(0, fn::kInterpolate, 0, moves.top_speed);
+            call_on(0, fn::kInterpolate, 0, top_speed);
             speed = ctx_->f0.fl;
         }
         call(fn::kSetSpeed, speed);
@@ -697,6 +709,63 @@ void bite_update(Player& p) {
 
 void bite_end(Player& p) { p.leave(); }
 
+#include "sled_moves.hpp"
+
+// --- the crocodile with something in its mouth
+
+bool g_ate_wrong = false;
+
+void chew_start(Player& p) {
+    p.enter();
+    p.loop(kBiteAnimation, 0.25F);
+    p.modes(1, 1, kPhysicsNormal);
+    p.set_step(0);
+    g_ate_wrong = false;
+}
+
+void chew_update(Player& p) {
+    p.blink();
+    p.steer();
+    if (p.call(fn::kAnimationAt, 0.99F) != 0) {
+        const uint32_t bites = p.step() + 1;
+        p.set_step(bites);
+        if (bites < 3) {
+            const gpr control = p.call(fn::kAnimation);
+            p.call_on(control, fn::kSetSeconds, bites == 1 ? 0.28F : 0.32F);
+            if (bites == 2) p.call_on(control, fn::kSetPlayback, kPlayOnce);
+        }
+    }
+    if (p.call(fn::kAnimationAt, 0.62F) != 0) p.sound(kSmackSound, 1.2F, 1.3F);
+    if (p.step() == 2 && p.call(fn::kAnimationAt, 0.9F) != 0) {
+        p.sound(kYumSound, 1.45F, 1.55F);
+    }
+    // The last one may stop just before 0.99, as in a bite.
+    const bool done = p.step() >= 3 || (p.step() == 2 && p.stopped());
+    p.go(done ? p.state(g_ate_wrong ? Move::Cough : Move::Idle) : 0);
+}
+
+void chew_end(Player& p) {
+    g_ate_wrong = false;
+    p.leave();
+}
+
+void cough_start(Player& p) {
+    p.enter();
+    p.start(kCoughAnimation, 0.0F, {0.0F, 2.41F}, true, kPlayOnce);
+    p.modes(1, 2, kPhysicsFixedTurn);
+    p.call(fn::kSetSpeed, 0.0F);
+}
+
+void cough_update(Player& p) {
+    p.blink();
+    if (p.call(fn::kAnimationAt, 0.3518F) != 0) p.sound(kCoughSound, 0.9F, 0.9F);
+    if (p.call(fn::kAnimationAt, 0.5282F) != 0) p.sound(kCoughSound, 0.85F, 0.85F);
+    if (p.call(fn::kAnimationAt, 0.6671F) != 0) p.sound(kShakeSound, 1.0F, 1.0F);
+    p.go(p.stopped() ? p.state(Move::Idle) : 0);
+}
+
+void cough_end(Player& p) { p.leave(); }
+
 // --- the table Tooie asks
 
 template <uint32_t Index, void (*Run)(Player&)>
@@ -729,6 +798,15 @@ template <uint32_t Index> FormStates make_form() {
         make<Index, drone_end, drone_start, drone_update>(0x100008,
                                                           fn::kInterruptDrone),
         make<Index, bite_end, bite_start, bite_update>(0),
+        make<Index, sled_end, sled_start, sled_update>(0x100000),
+        make<Index, jump_end, sled_jump_start, sled_jump_update>(0x100000),
+        make<Index, fall_end, sled_fall_start, sled_fall_update>(0x100000),
+        make<Index, rest_end, rest_start, rest_update>(0x10),
+        make<Index, drone_end, drone_start, drone_update>(0x100008,
+                                                          fn::kInterruptDrone),
+        make<Index, sled_lose_end, sled_lose_start, sled_lose_update>(0),
+        make<Index, chew_end, chew_start, chew_update>(0),
+        make<Index, cough_end, cough_start, cough_update>(0),
     }};
 }
 
@@ -739,11 +817,24 @@ const std::array<FormStates, kFormCount>& all_states() {
     return states;
 }
 
+// Only the player's own functions are used in these, and nothing of a form's.
+const std::array<FormState, 2>& banjo_race_states() {
+    static const std::array<FormState, 2> states{
+        make<0, banjo_sled_end, banjo_sled_start, banjo_sled_update>(0),
+        make<0, banjo_loses_end, banjo_loses_start, banjo_loses_update>(0)};
+    return states;
+}
+
 } // namespace
 
 const FormMoves& form_moves(uint32_t index) { return kForms[index]; }
 
+void chews_on_wrong_thing() { g_ate_wrong = true; }
+
 const FormState* form_state_info(uint32_t state) {
+    if (state == kBanjoSledState || state == kBanjoLosesState) {
+        return &banjo_race_states()[state - kBanjoSledState];
+    }
     const uint32_t place = state - kFirstState;
     const uint32_t index = place / kStatesPerForm;
     const uint32_t move = place % kStatesPerForm;

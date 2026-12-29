@@ -4,6 +4,7 @@
 #include "kazooie_import.hpp"
 #include "kazooie_objects/game_call.hpp"
 #include "kazooie_objects/object_tools.hpp"
+#include "kazooie_objects/tooies_mountain.hpp"
 #include "kazooie_save.hpp"
 #include "tooie_kazooie.h"
 
@@ -17,6 +18,7 @@ constexpr uint32_t kLearned = 0x800C6E38; // (move)
 constexpr uint32_t kFlight = 0x9;
 constexpr uint32_t kHoneyKind = 0x79; // << 4, of Tooie's honeycombs
 constexpr uint32_t kHoneyText = 0xA;  // file progress flags
+constexpr uint32_t kTooieHoneyTip = 0x2F; // Tooie's file flag of Jamjars' words
 constexpr uint32_t kShockSpringPadSeen = 0xC; // volatile flags
 constexpr uint32_t kFlightPadSeen = 0xD;
 
@@ -31,7 +33,7 @@ constexpr std::array<std::array<uint32_t, 2>, 3> kSharedTips = {{
 } // namespace
 
 void say_first_time(Game& game, uint8_t* rdram, uint32_t flag) {
-    if (save().start_kind() == StartKind::Tooie) return;
+    if (save().begun_in_tooie()) return;
     say_once(game, rdram, flag);
 }
 
@@ -40,7 +42,15 @@ void say_first_time(Game& game, uint8_t* rdram, uint32_t flag) {
 using namespace tooie::kazooie;
 
 extern "C" int tooie_kz_no_tip(uint8_t* rdram, recomp_context* ctx) {
-    if (current_kazooie_map(rdram) == 0) return 0;
+    if (current_kazooie_map(rdram) == 0) {
+        // Kazooie's enemies drop the honeycombs there, so Jamjars keeps his words for
+        // the first one elsewhere in Tooie.
+        if (static_cast<uint32_t>(ctx->r4) != kTooieHoneyTip || !in_joined_mountain(rdram)) {
+            return 0;
+        }
+        ctx->r2 = 1;
+        return 1;
+    }
     for (const auto& [tooie, kazooie] : kSharedTips) {
         if (static_cast<uint32_t>(ctx->r4) != tooie) continue;
         Game game(rdram, ctx);
@@ -51,7 +61,12 @@ extern "C" int tooie_kz_no_tip(uint8_t* rdram, recomp_context* ctx) {
 }
 
 extern "C" void tooie_kz_honey(uint8_t* rdram, recomp_context* ctx) {
-    if (current_kazooie_map(rdram) == 0) return;
+    if (current_kazooie_map(rdram) == 0) {
+        if (!in_joined_mountain(rdram)) return;
+        Game game(rdram, ctx);
+        say_once(game, rdram, kHoneyText); // in every kind of file, like empty ones
+        return;
+    }
     // Tooie's honeycombs with other effects are plain ones here.
     const gpr honeycomb = ctx->r16;
     MEM_B(kHoneyKind, honeycomb) =
@@ -61,7 +76,7 @@ extern "C" void tooie_kz_honey(uint8_t* rdram, recomp_context* ctx) {
 }
 
 extern "C" int tooie_kz_pad_untaught(uint8_t* rdram, recomp_context* ctx, int move) {
-    if (current_kazooie_map(rdram) == 0 || save().start_kind() == StartKind::Tooie) return 0;
+    if (current_kazooie_map(rdram) == 0 || save().begun_in_tooie()) return 0;
     Game game(rdram, ctx);
     game.call(kLearned, static_cast<uint32_t>(move));
     if (game.result() != 0) return 0;

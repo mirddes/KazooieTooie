@@ -4,6 +4,7 @@
 
 #include "../kazooie_layout.hpp"
 #include "../kazooie_notes.hpp"
+#include "honeycomb_tree.hpp"
 
 // Follows func_80307164 (src/core2/gccube.c), and the functions that call it in
 // ch/jiggy.c, ch/mumbotoken.c and code_42CB0.c, in the Banjo-Kazooie
@@ -26,6 +27,7 @@ constexpr Range range_of(Collectable kind) {
     return {0, 0};
 }
 
+constexpr uint32_t kSpiralMountain = 1;
 constexpr uint32_t kMumbosMountain = 2;
 constexpr float kAboveJuju = 2500.0F;
 
@@ -34,6 +36,7 @@ constexpr float kAboveJuju = 2500.0F;
 bool CollectablePlaces::add_map(uint32_t map, std::span<const uint8_t> layout) {
     std::vector<Record> records;
     if (!read_layout(layout, records)) return false;
+    if (map == kSpiralMountain) move_honeycomb_tree(records);
     if (maps_.size() <= map) maps_.resize(map + 1);
     std::vector<Zone>& zones = maps_[map];
     zones.clear();

@@ -1,8 +1,10 @@
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 #include "../kazooie_dialog.hpp"
 #include "door_scene.hpp"
+#include "jigsaw_game.hpp"
 #include "lair.hpp"
 #include "lair_game.hpp"
 #include "lair_progress.hpp"
@@ -13,6 +15,11 @@
 //
 // The podium is this object. The picture is part of the map: each of its
 // squares is a numbered mesh that is faded in and out.
+//
+// Unlike in Kazooie, the player doesn't place Jiggies one by one. With enough of them
+// for the whole picture, A begins Tooie's jigsaw (jigsaw_game.cpp), and they go in once
+// it is won. Those that an older save has in an unfinished picture count, and can be
+// taken out as before. Without the jigsaw, all is as in Kazooie.
 //
 // Not here yet: looking at the picture with the camera, and the switch that
 // brings up Click Clock Wood's podium, which is always up.
@@ -25,6 +32,7 @@ constexpr uint32_t kSteppedOff = 0x24; // since the player last used it
 constexpr uint32_t kSquaresShown = 0x28;
 constexpr uint32_t kGlow = 0x30;   // f32, 0 to 255
 constexpr uint32_t kOpenIn = 0x2C; // f32 seconds until the door may open
+constexpr uint32_t kComeBack = 0x34; // a JigsawResult that is still to be shown
 
 enum Step : int32_t { kIdle = 0, kTaught, kWaiting, kMoving, kDone };
 
@@ -39,12 +47,16 @@ constexpr float kGlowSpeed = 240.0F; // a second
 constexpr float kPieceTime = 1.0F;
 constexpr float kOpenTime = 2.0F;
 constexpr float kDoneTime = 3.0F;
+constexpr float kListenTime = 0.3F; // the A that ends a talk isn't one to begin
 constexpr float kLaughAt = 2.0F; // seconds before that ends
 
 constexpr int32_t kFirstLesson = 0xF58; // Bottles' words, to 0xF5A
 constexpr int32_t kLastFirstLesson = 0xF5A;
 constexpr int32_t kRemoveLesson = 0xF7C; // Bottles' words
 constexpr int32_t kPlaceAllLesson = 0xF7D;
+
+constexpr uint32_t kTooFewText = kOwnTexts; // Jiggywiggy's
+constexpr uint8_t kJiggywiggy = 0x16;       // Tooie's portrait
 
 constexpr uint32_t kStoodOnPodium = kProgressFlags + 0x16;
 constexpr uint32_t kTaughtToPlace = kProgressFlags + 0x17;
@@ -147,12 +159,25 @@ void greet(Game& game, uint8_t* rdram, uint32_t picture) {
     }
 }
 
+uint32_t jiggies_missing(uint32_t picture) {
+    return picture_cost(picture) - jiggies_placed(save(), picture);
+}
+
 // Bottles explains how it works the first time.
-void start(Game& game, uint8_t* rdram, gpr actor) {
+void start(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     hold_player(game);
     write_float(rdram, actor + kPushing, 0.0F);
     MEM_W(actor::kStep, actor) = kWaiting;
-    if (save().flag(kTaughtToPlace)) return;
+    write_float(rdram, actor + actor::kTimer, 0.0F);
+    if (save().flag(kTaughtToPlace)) {
+        // Jiggies left in a picture from before may be wanted for another one.
+        if (jigsaw_ready(picture) && jiggies_placed(save(), picture) > 0 &&
+            jiggies_held(save()) < jiggies_missing(picture) &&
+            !save().flag(kTaughtToRemove)) {
+            say(game, rdram, kRemoveLesson, 2, kTaughtToRemove);
+        }
+        return;
+    }
     const bool ready = jiggies_held(save()) > 0;
     Conversation talk;
     talk.text = !ready                       ? 0xF58
@@ -165,6 +190,7 @@ void start(Game& game, uint8_t* rdram, gpr actor) {
         if (t.speaker == 0 || MEM_W(actor::kStep, t.speaker) != kTaught) return;
         if (ready) {
             MEM_W(actor::kStep, t.speaker) = kWaiting;
+            write_float(rdram, t.speaker + actor::kTimer, kListenTime);
         } else {
             leave(t.game, rdram, t.speaker);
         }
@@ -234,8 +260,50 @@ void finish(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     MEM_W(actor::kStep, actor) = kDone;
 }
 
+bool count_down(uint8_t* rdram, gpr at, float seconds) {
+    const float before = read_float(rdram, at);
+    write_float(rdram, at, std::max(before - seconds, 0.0F));
+    return before > 0.0F && before <= seconds;
+}
+
+void say_too_few(Game& game, uint8_t* rdram, uint32_t picture) {
+    const uint32_t missing = jiggies_missing(picture) - jiggies_held(save());
+    set_own_text(kTooFewText, kJiggywiggy,
+                 {"YOU NEED " + std::to_string(missing) +
+                  (missing == 1 ? " MORE JIGGY" : " MORE JIGGIES") +
+                  " BEFORE YOU CAN PUT THIS PICTURE TOGETHER."});
+    Conversation talk;
+    talk.text = kTooFewText;
+    start_conversation(game, rdram, talk);
+}
+
+// Back from the jigsaw, the player stands on the podium. The picture fills up if it was
+// won, and then all goes on as when the last Jiggy was placed.
+void come_back(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
+    const JigsawResult result = jigsaw_result(game, rdram, picture);
+    if (result != JigsawResult::None) {
+        MEM_W(kComeBack, actor) = static_cast<int32_t>(result);
+    }
+    if (MEM_W(kComeBack, actor) == 0 || MEM_W(kSquaresShown, actor) == 0 ||
+        !player_in_room(rdram)) {
+        return;
+    }
+    const bool won =
+        MEM_W(kComeBack, actor) == static_cast<int32_t>(JigsawResult::Won);
+    MEM_W(kComeBack, actor) = 0;
+    if (picture == kDoubleHealthPicture) { // the only one with no entrance by it
+        Vector to = position(rdram, actor);
+        to.y += kTop * scale(rdram, actor);
+        move_player(rdram, to);
+    }
+    if (!won) return;
+    hold_player(game);
+    move_jiggies(game, rdram, actor, picture, picture_cost(picture), true);
+}
+
 // Unlike in Kazooie, pieces also go in while Bottles is still explaining.
 bool place_while_taught(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
+    if (jigsaw_ready(picture)) return false;
     if (picture_complete(save(), picture) || jiggies_held(save()) == 0 ||
         !pressed(game, rdram, Button::A)) {
         return false;
@@ -244,16 +312,37 @@ bool place_while_taught(Game& game, uint8_t* rdram, gpr actor, uint32_t picture)
     return true;
 }
 
+void wait_to_begin(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
+    if (read_float(rdram, actor + actor::kTimer) > 0.0F) {
+        count_down(rdram, actor + actor::kTimer, game.seconds());
+        return;
+    }
+    if (pressed(game, rdram, Button::A)) {
+        if (jiggies_held(save()) < jiggies_missing(picture)) {
+            say_too_few(game, rdram, picture);
+            return;
+        }
+        leave(game, rdram, actor);
+        begin_jigsaw(game, rdram, picture);
+    } else if (pressed(game, rdram, Button::B)) {
+        leave(game, rdram, actor);
+    } else if (pressed(game, rdram, Button::CDown)) {
+        move_jiggies(game, rdram, actor, picture, 1, false);
+    }
+}
+
 void wait_for_button(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     // A finished picture stays finished.
     if (picture_complete(save(), picture)) {
         return finish(game, rdram, actor, picture);
     }
     if (in_a_lesson(game)) {
+        write_float(rdram, actor + actor::kTimer, kListenTime);
         place_while_taught(game, rdram, actor, picture);
         return;
     }
     if (wants_to_walk(game, rdram, actor)) return leave(game, rdram, actor);
+    if (jigsaw_ready(picture)) return wait_to_begin(game, rdram, actor, picture);
     const bool one = pressed(game, rdram, Button::A);
     const bool all = !one && save().flag(kPlaceAllTaught) &&
                      pressed(game, rdram, Button::Z);
@@ -271,18 +360,13 @@ void wait_for_button(Game& game, uint8_t* rdram, gpr actor, uint32_t picture) {
     }
 }
 
-bool count_down(uint8_t* rdram, gpr at, float seconds) {
-    const float before = read_float(rdram, at);
-    write_float(rdram, at, std::max(before - seconds, 0.0F));
-    return before > 0.0F && before <= seconds;
-}
-
 void update(uint8_t* rdram, recomp_context* ctx) {
     const gpr actor = ctx->r4;
     Game game(rdram, ctx);
     const uint32_t picture = lair_layout_number(rdram, actor);
     const float seconds = game.seconds();
     show_squares(game, rdram, actor, picture);
+    if (MEM_W(actor::kStep, actor) == kIdle) come_back(game, rdram, actor, picture);
     const Vector player = player_position(game, rdram);
     const bool stood_on = on_podium(game, rdram, actor, player);
     light_up(game, rdram, actor, stood_on, seconds);
@@ -311,9 +395,9 @@ void update(uint8_t* rdram, recomp_context* ctx) {
                     kAway * scale(rdram, actor)) {
                     MEM_W(kSteppedOff, actor) = 1;
                 }
-            } else if (MEM_W(kSteppedOff, actor) != 0 &&
+            } else if (MEM_W(kSteppedOff, actor) != 0 && !jigsaw_running(rdram) &&
                        !picture_complete(save(), picture)) {
-                start(game, rdram, actor);
+                start(game, rdram, actor, picture);
                 break;
             }
             if (away < kGreet) greet(game, rdram, picture);

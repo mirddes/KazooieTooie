@@ -61,6 +61,8 @@ extern ActorInfo chSkeleton;
 extern ActorInfo chSlappa;
 extern ActorInfo gChSnacker;
 extern ActorInfo chSnarebear;
+extern ActorInfo chBigbutt;
+extern ActorInfo chSmallBull;
 extern ActorInfo chSnowball;
 extern ActorInfo chSnowman;
 extern ActorInfo chSnowmanHat;
@@ -334,6 +336,16 @@ static const KzRow s_rows[] = {
     {&gChSnacker, actor_new, "snacker",
      ACTOR_FLAG_UNKNOWN_2 |
          ACTOR_FLAG_UNKNOWN_16},
+    {&chBigbutt, actor_new, "bigbutt",
+     ACTOR_FLAG_UNKNOWN_0 |
+         ACTOR_FLAG_UNKNOWN_1 |
+         ACTOR_FLAG_UNKNOWN_8 |
+         ACTOR_FLAG_UNKNOWN_16 |
+         ACTOR_FLAG_UNKNOWN_25},
+    {&chSmallBull, actor_new, "bigbutt",
+     ACTOR_FLAG_UNKNOWN_0 |
+         ACTOR_FLAG_UNKNOWN_1 |
+         ACTOR_FLAG_UNKNOWN_8},
     {&chSnarebear, actor_new, "snarebear",
      ACTOR_FLAG_UNKNOWN_3},
     {&chSnowball, actor_new, "snowball",
@@ -492,6 +504,7 @@ extern ActorInfo D_8036854C;
 extern ActorInfo D_80368570;
 extern ActorInfo chBanjoCurtains;
 extern ActorInfo chBanjoHouseDoor;
+extern ActorInfo kz_conductor;
 static const KzRow s_cutscene_rows[] = {
     {&D_8038DC90, actor_new, "cutscene_kinds",
      ACTOR_FLAG_UNKNOWN_6},
@@ -673,6 +686,8 @@ static const KzRow s_cutscene_rows[] = {
      ACTOR_FLAG_UNKNOWN_3 | ACTOR_FLAG_UNKNOWN_6 | ACTOR_FLAG_UNKNOWN_7},
     {&chBanjoHouseDoor, actor_new, "cutscene_actor",
      ACTOR_FLAG_NONE},
+    {&kz_conductor, actor_new, "cutscene_conductor",
+     ACTOR_FLAG_UNKNOWN_6},
 };
 
 // Bottles and the rest of Spiral Mountain, from the lists in core2/spawnqueue.c and SM/smspawnqueue.c.
@@ -704,4 +719,7 @@ const KzTable kz_tables[] = {{s_rows, ARRLEN(s_rows)},
                              {s_cutscene_rows, ARRLEN(s_cutscene_rows)},
                              {s_teacher_rows, ARRLEN(s_teacher_rows)},
                              {kz_sawblade_rows, KZ_SAWBLADES},
+                             {kz_eyrie_rows, KZ_EYRIES},
+                             {kz_race_rows, KZ_RACE_KINDS},
+                             {kz_vile_rows, KZ_VILE_ROWS},
                              {NULL, 0}};

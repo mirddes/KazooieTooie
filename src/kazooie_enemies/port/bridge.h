@@ -40,6 +40,8 @@ uint32_t kt_player_form(void);
 void kt_player(float position[3], float* yaw);
 void kt_camera(float position[3]);
 void kt_camera_angles(float angles[3]); // pitch, yaw, roll
+// Half the height of what it sees, at a distance of 1, and how near that begins.
+int kt_camera_lens(float* half_height, float* front);
 int kt_entrance(void); // the one the player came in by
 int kt_player_hitbox(uint32_t marker);
 int kt_player_in_water(void);
@@ -49,6 +51,11 @@ int kt_player_state(void);
 int kt_player_state_group(void);
 int kt_player_health(void);
 void kt_hurt_player(void); // one honeycomb, and knocked back
+void kt_beat_player(void); // the last one
+int kt_player_mouth(float position[3]); // the crocodile's, as last drawn
+int kt_croc_bites(void); // or chews, which bites as well
+int kt_croc_chews(void);
+void kt_croc_eat(int wrong); // chews from now on, and spits it out if it was wrong
 void kt_say_once(int progress_flag); // Kazooie's first-time message for it
 // Says something. `token` comes back in kz_talk_ended. 0 if someone else talks.
 int kt_say(int text, int mask, const float* position, uint32_t marker, int token);
@@ -69,10 +76,29 @@ void kt_give_item(uint32_t kazooie_item, int count);
 void kt_fill_health(void);
 int kt_most_health(void);
 uint32_t kt_used_moves(void);
+// In a randomized file a lesson gives something else than its move: the number to ask
+// Tooie about to know whether the lesson for `move` has been used, and using it. The
+// second returns 0 if the move is to be taught as usual.
+uint32_t kt_lesson(uint32_t move);
+int kt_lesson_used(uint32_t move);
 void kt_set_used_moves(uint32_t moves);
+void kt_vile_life(void); // an extra life for the score in Mr. Vile's game, once in a file
 int kt_begun_in_kazooie(void); // the file
+int kt_bottles_dead(void);
 int kt_give_jiggy(int number, const float position[3]); // 0 if it's collected
 int kt_jiggy_there(int number);
+// For Freezeezy Peak's race (race.c).
+enum { KT_RIDE_NONE, KT_RIDE_WALRUS, KT_RIDE_BANJO, KT_RIDE_LOST };
+int kt_ride(void);
+void kt_start_ride(int ride); // KT_RIDE_NONE to get off
+void kt_turn_player(const float angles[3]); // pitch, yaw, roll
+int kt_player_shoes(void); // 3 for the turbo trainers
+void kt_player_timer(int timer, float seconds);
+int kt_camera_area(int number); // whether that part of the map has its own camera
+void kt_set_camera_area(int number, int on);
+void kt_tune_tempo(int track, int microseconds_per_beat);
+void kt_room_volume(int volume, int step); // -1 for the usual volume
+void kt_go_to_map(int map, int entrance);
 
 // Moves a mesh of the map's own model up from where the model has it.
 void kt_raise_map_mesh(uint32_t mesh, float height);
@@ -106,7 +132,10 @@ int kt_set_solid(uint32_t marker, int solid); // returns what it was
 int kt_model_size(uint32_t kazooie_asset, float middle[3]);
 int kt_reference_point(uint32_t marker, int index, float at[3]);
 // While kz_draw runs.
-void kt_draw_self(const float position[3], const float rotation[3], float scale);
+// `alpha` is what the drawing code asked for, or -1. It counts only while the
+// object isn't fading itself.
+void kt_draw_self(const float position[3], const float rotation[3], float scale,
+                  int alpha);
 int kt_draw_model(uint32_t kazooie_asset, const float position[3],
                   const float rotation[3], float scale);
 
@@ -138,7 +167,19 @@ void kz_nodes_done(void);
 // Kazooie's numbered points in the middle of a conversation.
 void kz_talk_trigger(int token, int text, int number);
 // The layout's camera that a script has turned on, or -1.
+int kz_question_waits(void); // Bottles has asked, and waits for A or B
 int kz_still_camera(void);
+// A camera that stands anywhere (vile_shim.c). 0 if there is none.
+int kz_placed_camera(float position[3], float angles[3]);
+// The counters of Mr. Vile's game, on Kazooie's screen of 292 by 216.
+enum { KZ_VILE_TIME, KZ_VILE_PLAYER, KZ_VILE_VILE, KZ_VILE_COUNTERS };
+typedef struct {
+    int shown;
+    int value;
+    int frame; // of its picture
+    float y;   // of its middle, from the top
+} KzVileCounter;
+void kz_vile_counters(KzVileCounter counters[KZ_VILE_COUNTERS]);
 // The view of a cutscene. 0 if none has the camera.
 int kz_camera(float position[3], float angles[3]);
 void kz_tint(float colour[3]); // of the room, 255 for none
@@ -150,11 +191,19 @@ int kz_attach(uint32_t kazooie_id, uint32_t marker, const float position[3],
 void kz_detach(int number); // Tooie's object is gone
 int kz_next(int number);    // our numbers one after the other, from 0, back to 0
 void kz_new_map(void);      // the last map's objects are all gone
+// After it, when the map is Tooie's Spiral Mountain. Whether Bottles' lessons are there.
+void kz_guests_arrive(int lessons);
+// Whether Tooie's molehill at that lesson of Bottles' leaves the talking to him.
+int kz_hill_waits(int lesson);
 void kz_hazards_step(void);
 void kz_hazards_new_map(void);
 void kz_sand_steam_forget(void);
 void kz_sand_steam_place(const uint32_t words[5]); // the five words of a record
 void kz_sand_steam_step(void);
+void kz_race_forget(void);
+void kz_race_place(const uint32_t words[5]);
+void kz_race_new_map(void);
+void kz_race_step(void);
 void kz_step(void);         // a thirtieth of a second
 void kz_show_all(void);     // tells Tooie where everything is now
 void kz_draw(int number);

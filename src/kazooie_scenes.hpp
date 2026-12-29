@@ -11,6 +11,12 @@ namespace tooie::kazooie {
 // Whether the current map is one of those, where nobody plays.
 bool cutscene_map(uint8_t* rdram);
 
+// Skips the one that is on.
+void skip_scene();
+
+// Whether a scene in a room where one plays has the camera.
+bool scene_running(uint8_t* rdram);
+
 // Moves on to what comes next, and puts a scene's view in place of the camera's:
 // `position` and `angles` are three floats each. Once a frame, where there is a
 // player.

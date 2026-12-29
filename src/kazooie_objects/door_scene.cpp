@@ -15,6 +15,7 @@
 #include "../kazooie_import.hpp"
 #include "../kazooie_save.hpp"
 #include "../kazooie_scenes.hpp"
+#include "cheato_scene.hpp"
 #include "collectables.hpp"
 #include "cove_water.hpp"
 #include "lair.hpp"
@@ -551,6 +552,10 @@ bool door_scene_on(uint32_t picture) {
            g_state.scene->picture == picture;
 }
 
+bool door_scene_running() {
+    return g_state.step != Step::Off && g_state.step != Step::Waiting;
+}
+
 bool door_scene_opens(uint32_t picture) {
     return g_state.step == Step::Showing && g_state.scene->picture == picture &&
            g_state.seconds >= g_state.scene->opens_at;
@@ -651,6 +656,7 @@ extern "C" void tooie_kz_view(uint8_t* rdram, recomp_context* ctx) {
     tooie::kazooie::update_lair_water(rdram, ctx);
     tooie::kazooie::update_cove_water(rdram, ctx, position, angles);
     tooie::kazooie::update_door_scene(rdram, ctx, position, angles);
+    tooie::kazooie::update_cheato_scene(rdram, position, angles);
     tooie::kazooie::update_switch_jiggies(rdram, ctx);
     tooie::kazooie::update_moved_honeycombs(rdram, ctx);
     if (tooie::kazooie::player_in_room(rdram)) {

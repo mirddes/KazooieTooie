@@ -16,6 +16,7 @@
 #include "kazooie_import.hpp"
 #include "kazooie_synth.hpp"
 #include "recomp.h"
+#include "scene_skip.hpp"
 #include "tooie_kazooie_audio.h"
 
 // The tables and rules for room music are from the Banjo-Kazooie decompilation
@@ -717,6 +718,22 @@ void room_tempo(float beats_per_minute) {
     if (g.synth != nullptr) g.synth->song_tempo(0, beats_per_minute);
 }
 
+void tune_tempo(int track, int microseconds_per_beat) {
+    std::lock_guard lock{g_mutex};
+    if (g.synth == nullptr || track < 0 || microseconds_per_beat <= 0) return;
+    const int slot = slot_of(track, false);
+    if (slot > 0) {
+        g.synth->song_tempo(slot, 60000000.0f / static_cast<float>(microseconds_per_beat));
+    }
+}
+
+void room_volume(int volume, int step) {
+    std::lock_guard lock{g_mutex};
+    const int track = g.tunes[0].track;
+    if (g.synth == nullptr || !valid(track)) return;
+    fade_to(0, volume < 0 ? volume_of(track) : volume, step);
+}
+
 bool music_marker(int marker) {
     std::lock_guard lock{g_mutex};
     return g.synth != nullptr && g.synth->song_marker(0, marker);
@@ -760,9 +777,14 @@ extern "C" int tooie_kazooie_sound_loops(uint8_t*, recomp_context* ctx) {
 // func_800DC3D4(sound - 0x3E9, pitch, volume, pan, reverb, slot).
 extern "C" int tooie_kazooie_sound_start(uint8_t* rdram, recomp_context* ctx) {
     const int id = static_cast<int32_t>(ctx->r4) + 0x3E9 - kKazooieSounds;
+    const uint32_t slot = static_cast<uint32_t>(MEM_W(0x14, ctx->r29));
+    if (tooie_scene_skip_stepping()) { // as when no voice is free
+        if (in_rdram(slot, 8)) MEM_W(0, at(slot)) = 0;
+        ctx->r2 = 0;
+        return 1;
+    }
     if (id < 0 || id >= kSounds) return 0;
     std::lock_guard lock{g_mutex};
-    const uint32_t slot = static_cast<uint32_t>(MEM_W(0x14, ctx->r29));
     uint32_t sound = 0;
     if (g.synth != nullptr) {
         Playing p;
@@ -787,6 +809,7 @@ extern "C" int tooie_kazooie_sound_start(uint8_t* rdram, recomp_context* ctx) {
 // volume, reverb and pan, in that order from 0.
 extern "C" int tooie_kazooie_sound_change(uint8_t*, recomp_context* ctx, int what) {
     const uint32_t sound = static_cast<uint32_t>(ctx->r4);
+    if (tooie_scene_skip_holds_change(sound, what, static_cast<uint32_t>(ctx->r5))) return 1;
     if (token_handle(sound) == 0) return 0;
     std::lock_guard lock{g_mutex};
     if (Playing* p = playing(sound)) {
@@ -804,6 +827,7 @@ extern "C" int tooie_kazooie_sound_change(uint8_t*, recomp_context* ctx, int wha
 
 // func_800DC4D4(sound): stops it.
 extern "C" int tooie_kazooie_sound_stop(uint8_t*, recomp_context* ctx) {
+    if (tooie_scene_skip_holds_stop(static_cast<uint32_t>(ctx->r4))) return 1;
     const uint32_t handle = token_handle(static_cast<uint32_t>(ctx->r4));
     if (handle == 0) return 0;
     if (audio::Synth* synth = g_synth) synth->sfx_stop(handle);

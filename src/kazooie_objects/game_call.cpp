@@ -18,6 +18,7 @@ constexpr uint32_t kMayCollect = 0x800F4B4C;
 constexpr uint32_t kSparkle = 0x800888C8;
 constexpr uint32_t kPlayMusic = 0x800FC660;
 constexpr uint32_t kFrameSeconds = 0x800D8FF8;
+constexpr uint32_t kCallLater = 0x800C9E20; // (seconds, function, two arguments)
 constexpr uint32_t kRandomRange = 0x800DC178;
 constexpr uint32_t kCurrentPlayer = 0x800F54E4;
 constexpr uint32_t kPlayerPosition = 0x800F5A00;
@@ -58,6 +59,12 @@ float Game::random(float low, float high) {
 float Game::seconds() {
     call(kFrameSeconds);
     return ctx_->f0.fl;
+}
+
+void Game::call_later(float seconds, uint32_t function, gpr argument) {
+    ctx_->f12.fl = seconds;
+    // The float takes the place of the first argument.
+    call(kCallLater, 0, static_cast<int32_t>(function), argument);
 }
 
 void Game::player_position(gpr out) {

@@ -1,5 +1,6 @@
 #include "pickup_counters.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -30,12 +31,14 @@ constexpr uint32_t kRowSize = 12;
 constexpr uint32_t kNotes = 0xD0;
 constexpr uint32_t kJiggies = 0xD6;
 constexpr uint32_t kTokens = 0x104;    // nothing in Tooie uses this one
+constexpr uint32_t kCaterpillars = 0x103; // one of Tooie's bosses has this
 
 constexpr uint8_t kPopUps = 9; // the slot group most of Tooie's counters use
 constexpr uint8_t kPlainNumber = 0; // the style
 constexpr uint8_t kTokenIcon = 0x51; // see kazooie_pause.cpp
+constexpr uint8_t kCaterpillarIcon = 0x34; // the same
 
-constexpr std::array kBorrowed = {kNotes, kJiggies, kTokens};
+constexpr std::array kBorrowed = {kNotes, kJiggies, kTokens, kCaterpillars};
 std::array<std::array<uint32_t, kRowSize / 4>, kBorrowed.size()> g_kept;
 bool g_borrowed = false;
 
@@ -47,6 +50,15 @@ void use_row(uint8_t* rdram, uint32_t counter, uint8_t icon) {
     MEM_B(0, row(counter)) = static_cast<int8_t>(kPopUps);
     MEM_B(1, row(counter)) = static_cast<int8_t>(icon);
     MEM_B(2, row(counter)) = static_cast<int8_t>(kPlainNumber);
+}
+
+constexpr float kLivesTime = 5.0F; // longer than a counter stays
+float g_lives_picture = 0.0F;
+
+void stop_lives_picture(uint8_t* rdram) {
+    if (g_lives_picture <= 0.0F) return;
+    g_lives_picture = 0.0F;
+    set_lives_icon(rdram, false);
 }
 
 LevelStats here(uint8_t* rdram) {
@@ -66,6 +78,7 @@ void borrow_counters(uint8_t* rdram) {
         }
     }
     use_row(rdram, kTokens, kTokenIcon);
+    use_row(rdram, kCaterpillars, kCaterpillarIcon);
 }
 
 void return_counters(uint8_t* rdram) {
@@ -80,6 +93,8 @@ void return_counters(uint8_t* rdram) {
 }
 
 void show_found(Game& game, uint8_t* rdram, Found kind) {
+    // Some of these are in Tooie's Spiral Mountain (moved_honeycombs.cpp).
+    if (kind == Found::Honeycomb) return show_honeycomb_ring();
     if (current_kazooie_map(rdram) == 0) return;
     const LevelStats stats = here(rdram);
     uint32_t counter = 0;
@@ -89,11 +104,12 @@ void show_found(Game& game, uint8_t* rdram, Found kind) {
         case Found::Jiggy: counter = kJiggies; tally = stats.jiggies; break;
         case Found::Jinjo: return show_jinjo_faces();
         case Found::Token: counter = kTokens; tally = stats.tokens; break;
-        case Found::Honeycomb: return show_honeycomb_ring();
+        case Found::Honeycomb: return;
     }
     if (kind == Found::Token) tally.found = save().tokens_held();
     if (kind == Found::Jiggy) jiggies_shown();
     borrow_counters(rdram);
+    if (kind == Found::Token) use_row(rdram, kTokens, kTokenIcon); // lives go there too
     // Tooie counts up from the last value it showed, which may be another level's.
     game.call(kSetCounter, counter, tally.found != 0 ? tally.found - 1 : 0);
     game.call(kShowCounter, counter, tally.found, tally.total);
@@ -102,6 +118,34 @@ void show_found(Game& game, uint8_t* rdram, Found kind) {
         std::fprintf(stderr, "[counter] map 0x%02X: 0x%X shows %u\n",
                      current_kazooie_map(rdram), counter, tally.found);
     }
+}
+
+void show_caterpillars(Game& game, uint8_t* rdram, uint32_t held, uint32_t before) {
+    if (current_kazooie_map(rdram) == 0) return;
+    borrow_counters(rdram);
+    stop_lives_picture(rdram);
+    game.call(kSetCounter, kCaterpillars, before);
+    game.call(kShowCounter, kCaterpillars, held, 0);
+}
+
+void show_lives_counter(Game& game, uint8_t* rdram, uint32_t held, uint32_t before) {
+    keep_lives_picture(rdram, kLivesTime);
+    // The tokens' counter, which nothing in Tooie's own worlds uses.
+    if (current_kazooie_map(rdram) != 0) borrow_counters(rdram);
+    use_row(rdram, kTokens, kCaterpillarIcon);
+    game.call(kSetCounter, kTokens, before);
+    game.call(kShowCounter, kTokens, held, 0);
+}
+
+void keep_lives_picture(uint8_t* rdram, float seconds) {
+    g_lives_picture = std::max(g_lives_picture, seconds);
+    set_lives_icon(rdram, true);
+}
+
+void step_lives_picture(uint8_t* rdram, float seconds) {
+    if (g_lives_picture <= 0.0F) return;
+    g_lives_picture -= seconds;
+    if (g_lives_picture <= 0.0F) set_lives_icon(rdram, false);
 }
 
 uint32_t pause_notes(uint8_t* rdram) {

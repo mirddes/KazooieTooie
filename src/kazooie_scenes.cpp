@@ -5,16 +5,26 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 
 #include "kazooie_enemies/port/bridge.h"
+#include "kazooie_enemies/port/eyrie_state.h"
 #include "kazooie_import.hpp"
 #include "kazooie_objects/door_scene.hpp"
 #include "kazooie_objects/lair_game.hpp"
+#include "kazooie_objects/still_view_walls.hpp"
+#include "kazooie_objects/tooies_mountain.hpp"
 #include "kazooie_save.hpp"
+#include "kazooie_title.hpp"
+
+namespace tooie::cutscene_skip {
+bool hold_enabled(); // cutscene_skip.cpp: Start is held to skip, and not pressed
+}
 
 namespace tooie::kazooie {
 namespace {
 
+constexpr uint32_t kSpiralMountainMap = 0x01; // Kazooie's
 constexpr uint32_t kCurrentMap = 0x80132DC2;
 constexpr uint32_t kRoomPending = 0x80127642; // nonzero while leaving for another
 constexpr uint32_t kStartHeldFrames = 0x80079A14;
@@ -24,7 +34,8 @@ constexpr uint32_t kSetVisible = 0x800A3544; // (player record, whether)
 
 // Kazooie's opening can only be skipped once a file has been used. Here it always
 // can, and with it all that is left of the opening.
-enum class Skip { Never, Always };
+// Its title goes to the choice of a file, with a press even where Start has to be held.
+enum class Skip { Never, Always, ToFiles };
 
 // From cutscenetrigger_update in src/core2/code_956B0.c of the Banjo-Kazooie
 // decompilation (github.com/n64decomp/banjo-kazooie, CC0): the flag that a scene
@@ -32,8 +43,8 @@ enum class Skip { Never, Always };
 struct Scene {
     uint8_t map;
     uint8_t over_flag;
-    uint8_t next_map;
-    uint8_t next_entrance;
+    uint8_t next_map = 0;
+    uint8_t next_entrance = 0;
     Skip skip = Skip::Never; // with Start, to skip_map
     uint8_t skip_map = 0;
     uint8_t skip_entrance = 0;
@@ -43,15 +54,29 @@ struct Scene {
 constexpr uint8_t kMountain = 0x01;
 constexpr uint8_t kFromHouse = 0x12;
 constexpr uint8_t kLobby = 0x69;
+// The lair's door opens from 4 to 5.5 seconds. Kazooie's music ends the scene at 6.6,
+// but here it may be some seconds behind.
+constexpr float kDoorScene = 6.6F;
+// Kazooie ends the scenes of its title with a door that something unseen reaches after
+// this long.
+constexpr float kLogosLength = 13.2F;
+constexpr float kConcertLength = 72.5F;
+// The game's name is shown over the start of the concert, before anybody is in view.
+// Kazooie shows it over the start of what follows, which here has Tooie's own.
+constexpr float kNameShown = 6.0F;
 constexpr std::array kScenes = {
     Scene{0x85, 0, 0x7B, 0, Skip::Always, kMountain, kFromHouse, 20.0F},
     Scene{0x7B, 1, 0x81, 0, Skip::Always, kMountain, kFromHouse, 110.0F},
-    Scene{0x81, 0, 0x7D, 0, Skip::Always, kMountain, kFromHouse, 45.0F},
+    Scene{0x81, 0, 0x7D, 0, Skip::Always, kMountain, kFromHouse, kDoorScene},
     Scene{0x7D, 0, 0x7C, 0, Skip::Always, kMountain, kFromHouse, 55.0F},
     Scene{0x7C, 0, 0x86, 0, Skip::Always, kMountain, kFromHouse, 45.0F},
     Scene{0x86, 0, 0x89, 0, Skip::Always, kMountain, kFromHouse, 50.0F},
     Scene{0x89, 0, kMountain, kFromHouse, Skip::Always, kMountain, kFromHouse, 55.0F},
     Scene{0x82, 0, kLobby, 0x12, Skip::Always, kLobby, 0x12},
+    Scene{.map = kLogosMap, .over_flag = 0, .next_map = kConcertMap, .skip = Skip::ToFiles,
+          .longest = kLogosLength},
+    Scene{.map = kConcertMap, .over_flag = 0, .skip = Skip::ToFiles,
+          .longest = kConcertLength},
 };
 
 // Some scenes may never set their flag here, if what sets it isn't ported. They
@@ -61,6 +86,7 @@ constexpr float kAfterCamera = 1.0F;
 struct State {
     uint32_t map = 0; // Tooie's number
     bool leaving = false;
+    bool skip = false; // asked for
     bool holding = false;
     bool hidden = false;
     int still = -1; // the still camera that `at` was found for
@@ -97,6 +123,8 @@ bool start_pressed(uint8_t* rdram) {
     const auto held = static_cast<uint32_t>(MEM_W(0, address(kStartHeldFrames)));
     const bool pressed = held != 0 && g_state.start_held == 0;
     g_state.start_held = held;
+    if (title_on(rdram)) return pressed || g_state.skip;
+    if (cutscene_skip::hold_enabled()) return g_state.skip;
     return pressed || held > kHeldLong; // which may have begun in the room before
 }
 
@@ -120,50 +148,30 @@ bool cutscene_map(uint8_t* rdram) {
     return scene_of(current_kazooie_map(rdram)) != nullptr;
 }
 
-// Some of Kazooie's still cameras stand behind a wall, which it doesn't draw from
-// that side. Tooie does, so the camera goes along its own line of sight until it is
-// past any wall between it and the player.
-static Vector clear_of_walls(uint8_t* rdram, recomp_context* ctx, const Vector& camera,
-                             const Vector& turned) {
-    constexpr uint32_t kLineMeetsMap = 0x800BEF00;
-    constexpr uint32_t kMapParts = 0x004A0021;
-    constexpr float kHead = 100.0F;
-    constexpr float kPastWall = 60.0F;
-    StackRoom room(ctx);
-    Game game(rdram, ctx);
-    const auto put = [&](uint32_t slot, const Vector& value) {
-        const gpr at = room.vector(slot);
-        write_float(rdram, at, value.x);
-        write_float(rdram, at + 4, value.y);
-        write_float(rdram, at + 8, value.z);
-        return at;
-    };
-    Vector from = player_position(game, rdram);
-    from.y += kHead;
-    const gpr end = put(1, camera); // the game moves it to where the line stops
-    game.call(kLineMeetsMap, put(0, from), end, put(2, {}), kMapParts);
-    if (game.result() == 0) return camera;
-    const float pitch = turned.x * kDegrees;
-    const float yaw = turned.y * kDegrees;
-    const Vector sight{-std::sin(yaw) * std::cos(pitch), std::sin(pitch),
-                       -std::cos(yaw) * std::cos(pitch)};
-    const float forward = (read_float(rdram, end) - camera.x) * sight.x +
-                          (read_float(rdram, end + 4) - camera.y) * sight.y +
-                          (read_float(rdram, end + 8) - camera.z) * sight.z + kPastWall;
-    if (forward <= 0.0F) return camera;
-    std::fprintf(stderr, "[kazooie] camera %.0f past a wall\n", forward);
-    return {camera.x + sight.x * forward, camera.y + sight.y * forward,
-            camera.z + sight.z * forward};
+void skip_scene() { g_state.skip = true; }
+
+bool scene_running(uint8_t* rdram) {
+    if (cutscene_map(rdram)) return false;
+    std::array<float, 3> at{};
+    std::array<float, 3> angles{};
+    return kz_camera(at.data(), angles.data()) != 0 || door_scene_running();
 }
 
 void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles) {
     const uint32_t map = MEM_HU(0, address(kCurrentMap));
     if (map != g_state.map) {
         g_state = {}; // a player's hold ends with the map
+        forget_title_sign();
         g_state.map = map;
     }
-    const uint32_t here = current_kazooie_map(rdram);
-    if (here == 0) return;
+    uint32_t here = current_kazooie_map(rdram);
+    // Bottles' lessons in Tooie's Spiral Mountain have the cameras of Kazooie's.
+    const bool lesson = here == 0 && kz_still_camera() >= 0 && in_joined_mountain(rdram);
+    if (lesson) here = kSpiralMountainMap;
+    if (here == 0) {
+        g_state.still = -1;
+        return;
+    }
     Game game(rdram, ctx);
     const Scene* const scene = scene_of(here);
 
@@ -172,23 +180,37 @@ void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles
     // A script's still camera, unless a cutscene moves its own.
     const int still = kz_still_camera();
     const bool moving = kz_camera(at.data(), turn.data()) != 0;
+    // Or one that it has put where no camera of the layout is.
+    const bool placed = !moving && kz_placed_camera(at.data(), turn.data()) != 0;
     const bool view =
-        moving || (still >= 0 && still_view(here, static_cast<uint32_t>(still),
+        moving || placed || (still >= 0 && still_view(here, static_cast<uint32_t>(still),
                                             at.data(), turn.data()));
+    if (lesson && view) move_lesson_view(static_cast<uint32_t>(still), at.data());
     if (view) {
         g_state.had_view = true;
         g_state.without_view = 0.0F;
         const Vector turned{turn[0], turn[1], turn[2]};
         const bool in_play = scene == nullptr && !moving;
-        if (!in_play) {
+        if (!in_play || placed) {
             g_state.at = {at[0], at[1], at[2]};
         } else if (g_state.still != still) {
-            g_state.at = clear_of_walls(rdram, ctx, {at[0], at[1], at[2]}, turned);
+            // The eagle's cameras look at him, wherever the player stands.
+            const Vector camera{at[0], at[1], at[2]};
+            g_state.at = kz_eyrie_on_camera() != 0
+                             ? camera
+                             : clear_of_walls(rdram, ctx, camera, turned);
         }
-        g_state.still = in_play ? still : -1;
+        g_state.still = in_play && !placed ? still : -1;
         g_state.angles = turned;
     }
-    if (!view) g_state.still = -1;
+    if (!view) {
+        static std::pair<uint32_t, int> missing;
+        if (still >= 0 && missing != std::pair{here, still}) {
+            missing = {here, still};
+            std::fprintf(stderr, "[kazooie] map 0x%X has no still camera %d\n", here, still);
+        }
+        g_state.still = -1;
+    }
     const bool present = player_in_room(rdram);
     if (scene == nullptr) {
         if (present) hold(game, moving); // whoever talks holds the player already
@@ -207,7 +229,17 @@ void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles
         }
         const bool start = start_pressed(rdram);
         if (!g_state.leaving && MEM_BU(0, address(kRoomPending)) == 0) {
-            if (start && scene->skip == Skip::Always) {
+            if (scene->skip == Skip::ToFiles) {
+                const bool over = g_state.seconds > scene->longest;
+                g_state.leaving = start || over;
+                if (start) {
+                    open_files_from_title(rdram, ctx);
+                } else if (over && scene->next_map != 0) {
+                    leave(game, scene->next_map, scene->next_entrance, "over");
+                } else if (over) {
+                    go_on_from_title(rdram, ctx);
+                }
+            } else if (start && scene->skip == Skip::Always) {
                 leave(game, scene->skip_map, scene->skip_entrance, "skipped");
             } else if (kz_map_flag(scene->over_flag) != 0) {
                 leave(game, scene->next_map, scene->next_entrance, "over");
@@ -225,6 +257,11 @@ void update_scenes(uint8_t* rdram, recomp_context* ctx, gpr position, gpr angles
     };
     put(position, g_state.at);
     put(angles, g_state.angles);
+    if (scene != nullptr && scene->map == kConcertMap && g_state.seconds < kNameShown) {
+        show_title_sign(game, g_state.at, g_state.angles);
+    } else {
+        hide_title_sign();
+    }
 }
 
 void update_empty_scene(uint8_t* rdram, recomp_context* ctx) {

@@ -1,7 +1,5 @@
-#include <array>
 #include <cmath>
 #include <cstdint>
-#include <set>
 
 #include "../kazooie_actors.hpp"
 #include "../kazooie_audio.hpp"
@@ -9,15 +7,16 @@
 #include "../kazooie_models.hpp"
 #include "../kazooie_save.hpp"
 #include "collectables.hpp"
+#include "extra_lives.hpp"
 #include "object_ids.hpp"
 #include "object_tools.hpp"
+#include "tooies_mountain.hpp"
 
 // Extra lives, the gold Banjo statues. From code_41F30.c and ba/marker.c in the
 // Banjo-Kazooie decompilation (github.com/n64decomp/banjo-kazooie, CC0).
 //
-// Tooie has no lives, and dying costs nothing in this port, so picking one up
-// gives nothing: only its tune, its sparkles and, the first time, its words.
-// A count of lives would start in on_message.
+// Not as in Kazooie: each is there once in a file, and what a life does is in
+// extra_lives.hpp.
 namespace tooie::kazooie {
 namespace {
 
@@ -27,30 +26,31 @@ constexpr SpriteAnimation kTurning{.frames = 16, .ticks = 2, .mode = 3, .backwar
 constexpr float kSize = 0.8F;
 constexpr int kLifeTune = 0x15; // Kazooie's enum comusic_e
 constexpr uint32_t kLifeText = 0xC; // file progress flag
+constexpr uint32_t kSpiralMountain = 1; // Kazooie's maps
+constexpr uint32_t kMumbosMountain = 2;
 
-// Kazooie keeps each room as it was left until the player leaves the world, so a
-// statue that was taken is back on the next visit. This level flag is ours, and
-// says that g_taken is of this visit.
-constexpr uint32_t kTakenThisVisit = kLevelFlags + 0xBF;
-
-// The room and the place. Some rooms of Click Clock Wood differ only by season.
-using Place = std::array<int32_t, 4>;
-std::set<Place> g_taken;
-
-Place place_of(uint8_t* rdram, gpr actor) {
-    const gpr position = actor + actor::kPosition;
-    Place place{static_cast<int32_t>(current_kazooie_map(rdram))};
-    for (uint32_t axis = 0; axis < 3; axis++) {
-        place[axis + 1] =
-            static_cast<int32_t>(std::lround(read_float(rdram, position + axis * 4)));
+// Which life this is. One that is in no layout came out of the fifth hut, or is one of
+// Mr. Vile's: the first of his that has not been found, and kNoLife after the last.
+uint32_t number_of(uint8_t* rdram, gpr actor) {
+    const gpr at = actor + actor::kPosition;
+    // Tooie's Spiral Mountain has the one from Kazooie's in its cave.
+    const uint32_t map = in_joined_mountain(rdram) ? kSpiralMountain
+                                                   : current_kazooie_map(rdram);
+    const uint32_t placed = life_places().number(map, read_float(rdram, at),
+                                                 read_float(rdram, at + 4),
+                                                 read_float(rdram, at + 8));
+    if (placed != kNoLife) return placed;
+    if (map == kMumbosMountain) return kHutLife;
+    for (uint32_t i = 0; i < kVileLives; i++) {
+        if (!save().life_found(kFirstVileLife + i)) return kFirstVileLife + i;
     }
-    return place;
+    return kNoLife;
 }
 
 void init(uint8_t* rdram, recomp_context* ctx) {
     const gpr actor = ctx->r4;
-    if (!save().flag(kTakenThisVisit)) g_taken.clear();
-    if (g_taken.contains(place_of(rdram, actor))) {
+    const uint32_t number = number_of(rdram, actor);
+    if (number == kNoLife || save().life_found(number)) {
         Game game(rdram, ctx);
         remove_actor(game, actor);
         return;
@@ -61,11 +61,16 @@ void init(uint8_t* rdram, recomp_context* ctx) {
 void update(uint8_t* rdram, recomp_context* ctx) {
     const gpr actor = ctx->r4;
     Game game(rdram, ctx);
+    if (number_of(rdram, actor) == kNoLife) { // more of Mr. Vile's than are left to find
+        remove_actor(game, actor);
+        return;
+    }
     const float timer = read_float(rdram, actor + actor::kTimer) + game.seconds();
     write_float(rdram, actor + actor::kTimer, timer);
     // Not all in step or the same way round, as in Kazooie.
-    const Place place = place_of(rdram, actor);
-    const uint32_t seed = static_cast<uint32_t>(place[1] + place[3]) % 32;
+    const gpr at = actor + actor::kPosition;
+    const auto seed = static_cast<uint32_t>(std::lround(read_float(rdram, at)) +
+                                            std::lround(read_float(rdram, at + 8))) % 32;
     const SpriteFrame shown =
         sprite_frame(kTurning, static_cast<uint32_t>(timer * 30.0F), seed);
     show_frame(rdram, actor, shown.frame, shown.mirrored);
@@ -77,13 +82,13 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
     if (message == kTouched) {
         Game game(rdram, ctx);
         if (may_collect(game, rdram, ctx->r6)) {
-            if (!save().flag(kTakenThisVisit)) g_taken.clear();
-            g_taken.insert(place_of(rdram, actor));
-            save().set_flag(kTakenThisVisit, true);
+            const uint32_t before = save().lives_held();
+            save().collect_life(number_of(rdram, actor));
             play_tune(kLifeTune, 0x7FFF);
             sparkle(game, actor + actor::kPosition, kSparkleNote);
             remove_actor(game, actor);
             say_first_time(game, rdram, kLifeText);
+            if (save().lives_held() != before) show_lives(game, rdram, before);
         }
     }
     ctx->r2 = message == kTouched;

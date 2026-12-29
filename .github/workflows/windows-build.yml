@@ -1,0 +1,34 @@
+# Compiles the Windows program from this repository, and keeps it as an artifact.
+# Started by hand, or by a version tag. It doesn't publish anything.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile
+        run: python build.py
+      - name: Collect the files
+        shell: bash
+        run: |
+          version=$(sed -n 's/^+const std::string version_string = "\(.*\)";.*/\1/p' patches/banjo-tooie-recompiled.patch | tr -d '\r')
+          python tools/package.py "$version"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KazooieTooie-windows-x64
+          path: dist/
+          include-hidden-files: false
+          if-no-files-found: error

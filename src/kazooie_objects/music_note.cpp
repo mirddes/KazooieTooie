@@ -10,6 +10,7 @@
 #include "../kazooie_progress.hpp"
 #include "collectables.hpp"
 #include "object_ids.hpp"
+#include "tooies_mountain.hpp"
 #include "pickup_counters.hpp"
 
 // Kazooie's musical notes. From ch/musicnote.c and ba/marker.c in the
@@ -216,7 +217,7 @@ extern "C" void tooie_kz_object_room(uint8_t* rdram, recomp_context* ctx) {
         return;
     }
     const uint32_t map = tooie::kazooie::current_kazooie_map(rdram);
-    if (map != 0) ctx->r5 = kRoom;
+    if (map != 0 || tooie::kazooie::in_joined_mountain(rdram)) ctx->r5 = kRoom;
     std::fprintf(stderr, "[kazooie] object list for map 0x%X: room for %d\n", map,
                  static_cast<int32_t>(ctx->r5));
 }
@@ -227,7 +228,8 @@ extern "C" void tooie_kz_object_room(uint8_t* rdram, recomp_context* ctx) {
 extern "C" int tooie_kz_no_shadow(uint8_t* rdram, recomp_context* ctx) {
     using namespace tooie::kazooie;
     constexpr uint32_t kMarkerNumber = 0x24; // << 6
-    if (current_kazooie_map(rdram) == 0) return 0; // Tooie's levels keep all theirs
+    // Tooie's levels keep all theirs.
+    if (current_kazooie_map(rdram) == 0 && !in_joined_mountain(rdram)) return 0;
     const gpr marker = ctx->r4;
     const uint32_t free = free_objects(rdram);
     const bool note = MEM_HU(kMarkerNumber, marker) >> 6 == kNoteMarker;

@@ -12,6 +12,15 @@ enum class Found { Note, Jiggy, Jinjo, Token, Honeycomb };
 // many are held. Call it last: the save must have the new one, and objects may move in memory.
 void show_found(Game& game, uint8_t* rdram, Found kind);
 
+// How many caterpillars are held, counting on from `before`.
+void show_caterpillars(Game& game, uint8_t* rdram, uint32_t held, uint32_t before);
+
+// How many extra lives are held, in both games' worlds, counting on from `before`.
+void show_lives_counter(Game& game, uint8_t* rdram, uint32_t held, uint32_t before);
+// Their picture takes the caterpillars' place for as long as it is needed.
+void keep_lives_picture(uint8_t* rdram, float seconds);
+void step_lives_picture(uint8_t* rdram, float seconds); // once a frame
+
 // The pause screen's two counters, in one of Kazooie's maps.
 uint32_t pause_notes(uint8_t* rdram);
 uint32_t pause_jiggies(uint8_t* rdram);

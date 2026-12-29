@@ -274,6 +274,7 @@ void __chSmBottles_textCallback(ActorMarker *marker, enum asset_e text_id, s32 a
 
             case ASSET_E1F_DIALOG_BOTTLES_TUTORIAL_OFFER: /* 2FEC 803893DC 9209003B */
                 actor->unk38_0 = TRUE;
+                kz_question_put(); // port
                 break;
 
             case ASSET_E1D_DIALOG_BOTTLES_TUTORIAL_OFFER_WAIT: /* 2FFC 803893EC 920B0138 */
@@ -303,6 +304,19 @@ void __chSmBottles_textCallback(ActorMarker *marker, enum asset_e text_id, s32 a
 }
 
 void __chSmBottles_getRefresherDialog(Actor *this, s32 *text_id, s32 *text_flags) {
+    // port: a molehill of both games has both of these, whatever the player knows
+    if (kz_hill_shared(this->actorTypeSpecificField)) {
+        const ChSmBottlesDialog *texts = &chSmBottlesDialogTable[this->actorTypeSpecificField - SM_BOTTLES_ID_TO_TABLE_SHIFT];
+        if (kz_hill_talks(this->actorTypeSpecificField) == 0) {
+            *text_id = texts->teach_text_id;
+        }
+        else {
+            *text_id = texts->refresher_text_id;
+            *text_flags |= 1;
+        }
+        return;
+    }
+
     // Selects the learn and refresh dialogs.
     // Gives the player the ability if not learned.
     if (player_isAbilityUnlocked(chSmBottlesDialogTable[this->actorTypeSpecificField - SM_BOTTLES_ID_TO_TABLE_SHIFT].ability)) {
@@ -358,7 +372,19 @@ void __chSmBottles_talk(Actor *this) {
             break;
 
         case CH_SM_MOLE_ID_8_BRIDGE://L80389720
-            if (mapSpecificFlags_get(SM_SPECIFIC_FLAG_3_ALL_SM_ABILITIES_LEARNED)) {
+            // port: Tooie's bridge is whole, so the first talk is of having learned it all
+            if (kz_hill_shared(this->actorTypeSpecificField)) {
+                if (kz_hill_talks(this->actorTypeSpecificField) == 0) {
+                    text_id = ASSET_E13_DIALOG_UNKNOWN;
+                }
+                else {
+                    text_id = fileProgressFlag_get(FILEPROG_A6_FURNACE_FUN_COMPLETE)
+                        ? ASSET_E37_DIALOG_BOTTLES_STOP_WASTING_TIME_AFTER_FURNACE_FUN
+                        : ASSET_E0F_DIALOG_BOTTLES_STOP_WASTING_TIME_BEFORE_FURNACE_FUN;
+                    text_flags |= 1;
+                }
+            }
+            else if (mapSpecificFlags_get(SM_SPECIFIC_FLAG_3_ALL_SM_ABILITIES_LEARNED)) {
                 if (fileProgressFlag_get(FILEPROG_A6_FURNACE_FUN_COMPLETE)) {
                     text_id = ASSET_E37_DIALOG_BOTTLES_STOP_WASTING_TIME_AFTER_FURNACE_FUN;
                     text_flags |= 1;
@@ -388,7 +414,8 @@ void __chSmBottles_talk(Actor *this) {
             break;
 
         case CH_SM_MOLE_ID_4_ATTACK_TUTORIAL://L80389848
-            if (!(player_isAbilityUnlocked(ABILITY_4_CLAW_SWIPE) && player_isAbilityUnlocked(ABILITY_C_ROLL) && player_isAbilityUnlocked(ABILITY_B_RATATAT_RAP))) {//L803898D4
+            if (kz_hill_shared(this->actorTypeSpecificField) ? kz_hill_talks(this->actorTypeSpecificField) == 0 : /* port */
+                !(player_isAbilityUnlocked(ABILITY_4_CLAW_SWIPE) && player_isAbilityUnlocked(ABILITY_C_ROLL) && player_isAbilityUnlocked(ABILITY_B_RATATAT_RAP))) {//L803898D4
                 mapSpecificFlags_set(SM_SPECIFIC_FLAG_4, TRUE);
             }
             else {//L803898E4
@@ -397,7 +424,8 @@ void __chSmBottles_talk(Actor *this) {
             break;
 
         case CH_SM_MOLE_ID_6_JUMP_TUTORIAL://L803898A0
-            if (!(player_isAbilityUnlocked(ABILITY_A_HOLD_A_JUMP_HIGHER) && player_isAbilityUnlocked(ABILITY_7_FEATHERY_FLAP) && player_isAbilityUnlocked(ABILITY_8_FLAP_FLIP))) {//L803898D4
+            if (kz_hill_shared(this->actorTypeSpecificField) ? kz_hill_talks(this->actorTypeSpecificField) == 0 : /* port */
+                !(player_isAbilityUnlocked(ABILITY_A_HOLD_A_JUMP_HIGHER) && player_isAbilityUnlocked(ABILITY_7_FEATHERY_FLAP) && player_isAbilityUnlocked(ABILITY_8_FLAP_FLIP))) {//L803898D4
                 mapSpecificFlags_set(SM_SPECIFIC_FLAG_E, TRUE);
             }
             else {//L803898E4
@@ -409,6 +437,7 @@ void __chSmBottles_talk(Actor *this) {
             __chSmBottles_getRefresherDialog(this, &text_id, &text_flags);
             break;
     }//L80389904
+    kz_hill_talked(this->actorTypeSpecificField); // port
 
     if (text_id) {
         gcdialog_showDialog(text_id, text_flags, this->position, this->marker, __chSmBottles_textCallback, __chSmBottles_textActions);
@@ -491,6 +520,7 @@ void chSmBottles_update(Actor *this) {
     }//L80389B20
 
     if (!this->volatile_initialized) {
+        if (!kz_hill_shared(this->actorTypeSpecificField)) // port: Tooie's is there
         SPAWNQUEUE_ADD_1(__chSmBottles_spawnMolehill, reinterpret_cast(s32, this->marker));
         this->volatile_initialized = TRUE;
     }//L80389B4C
@@ -499,6 +529,7 @@ void chSmBottles_update(Actor *this) {
         func_8028E668(this->position, 180.0f, -40.0f, 120.0f);
     }//L80389B64
 
+    kz_hill_seen(this->actorTypeSpecificField, this->state != SM_BOTTLES_STATE_1_UNKNOWN); // port
     controller_copyFaceButtons(0, face_buttons); //get face buttons press counters
     player_getPosition(plyr_pos);
 
@@ -529,10 +560,15 @@ void chSmBottles_update(Actor *this) {
 
                 sp34 = (chSmBottlesDialogTable[this->actorTypeSpecificField - SM_BOTTLES_ID_TO_TABLE_SHIFT].ability + 1) && player_isAbilityUnlocked(chSmBottlesDialogTable[this->actorTypeSpecificField - SM_BOTTLES_ID_TO_TABLE_SHIFT].ability);
 
-                if (!sp34 && this->actorTypeSpecificField != CH_SM_MOLE_ID_1_INTRO || fileProgressFlag_get(FILEPROG_DB_SKIPPED_TUTORIAL) == FALSE || chSmBottlesDialogIndex < 6) {
-                    if (this->actorTypeSpecificField != CH_SM_MOLE_ID_8_BRIDGE || !fileProgressFlag_get(FILEPROG_FC_DEFEAT_GRUNTY)) {
+                if (kz_hill_shared(this->actorTypeSpecificField)) { // port
+                    if (kz_hill_talks(this->actorTypeSpecificField) >= 2) break;
+                    sp34 = kz_hill_talks(this->actorTypeSpecificField) > 0;
+                }
+
+                if (kz_hill_shared(this->actorTypeSpecificField) || !sp34 && this->actorTypeSpecificField != CH_SM_MOLE_ID_1_INTRO || fileProgressFlag_get(FILEPROG_DB_SKIPPED_TUTORIAL) == FALSE || chSmBottlesDialogIndex < 6) {
+                    if (kz_hill_shared(this->actorTypeSpecificField) || this->actorTypeSpecificField != CH_SM_MOLE_ID_8_BRIDGE || !fileProgressFlag_get(FILEPROG_FC_DEFEAT_GRUNTY)) {
                         if (func_8028EFC8() && face_buttons[FACE_BUTTON(BUTTON_B)] == TRUE) {
-                            if (sp34 || this->actorTypeSpecificField == CH_SM_MOLE_ID_1_INTRO || this->actorTypeSpecificField == CH_SM_MOLE_ID_8_BRIDGE) {
+                            if (sp34 || this->actorTypeSpecificField == CH_SM_MOLE_ID_1_INTRO || this->actorTypeSpecificField == CH_SM_MOLE_ID_8_BRIDGE && !kz_hill_shared(this->actorTypeSpecificField)) {
                                 __chSmBottles_setState(this, SM_BOTTLES_STATE_5_UNKNOWN);
                             }
                             else {
@@ -616,12 +652,7 @@ void chSmBottles_update(Actor *this) {
                 this->lifetime_value += time_getDelta();
 
                 if (gcdialog_getCurrentTextId() != ASSET_E1D_DIALOG_BOTTLES_TUTORIAL_OFFER_WAIT) {
-                    if (face_buttons[FACE_BUTTON(BUTTON_A)] == TRUE) {
-                        bakey_pressed = 1;
-                    }
-                    else if (face_buttons[FACE_BUTTON(BUTTON_B)] == TRUE) {
-                        bakey_pressed = 0;
-                    }
+                    bakey_pressed = kz_answer(); // port: a new A or B at once in the original
                 }//L8038A218
 
                 if (bakey_pressed != -1) {

@@ -36,7 +36,8 @@ static void __chAttackTutorial_spawnEnemyActorForMarker(ActorMarker* marker, enu
 
     actor->partnerActor = other->marker;
     other->partnerActor = actor->marker;
-    if (actor->unk10_12 == 3 && actor->unk38_31 == 1) {
+    if (actor->unk10_12 == 3 && actor->unk38_31 == 1 &&
+        !(kz_guests_here() && honeycombscore_get(HONEYCOMB_17_SM_COLLIWOBBLE)) /* port */) {
         other->unk38_31 = 1;
     } else {
         other->unk38_31 = 0;
@@ -108,6 +109,10 @@ static void __chAttackTutorial_setState(Actor* this, enum ch_attack_tutorial_sta
         case CH_ATTACK_TUTORIAL_STATE_3_LEARNED_ALL_MOVES:
             mapSpecificFlags_set(SM_SPECIFIC_FLAG_5, 1);
             mapSpecificFlags_set(SM_SPECIFIC_FLAG_C, 1);
+            if (kz_guests_here()) { // port: its Colliwobble was already made
+                state = CH_ATTACK_TUTORIAL_STATE_4_TUTORIAL_COMPLETED;
+                break;
+            }
             marker_despawn(this->marker);
             break;
 
@@ -172,6 +177,16 @@ static void __chAttackTutorial_update(Actor *this) {
             break;
 
         case CH_ATTACK_TUTORIAL_STATE_5_SHOW_LEARN_MOVE_DIALOG:
+            break;
+
+        case CH_ATTACK_TUTORIAL_STATE_4_TUTORIAL_COMPLETED: // port: the lesson once more
+            if (kz_guests_here() && mapSpecificFlags_get(SM_SPECIFIC_FLAG_4)) {
+                mapSpecificFlags_set(SM_SPECIFIC_FLAG_4, FALSE);
+                mapSpecificFlags_set(SM_SPECIFIC_FLAG_7, FALSE);
+                this->unk10_12 = 0;
+                this->unk38_31 = 0;
+                __chAttackTutorial_setState(this, CH_ATTACK_TUTORIAL_STATE_5_SHOW_LEARN_MOVE_DIALOG);
+            }
             break;
     }
 }

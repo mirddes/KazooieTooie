@@ -62,7 +62,6 @@ struct Vec;
 void orange_lands(Thing& orange, const Vec& at);
 
 // One of these for each file. Used only by start_mumbos_mountain.
-void register_bigbutt();
 void register_chimpy();
 void register_conga();
 void register_grublin();

@@ -1,12 +1,14 @@
 #include "kazooie_import.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <map>
 #include <set>
 
 #include "kazooie_layout.hpp"
@@ -21,16 +23,25 @@
 #include "kazooie_objects/treasure_cove.hpp"
 #include "kazooie_enemies/enemies.hpp"
 #include "kazooie_objects/door_scene.hpp"
+#include "kazooie_objects/egg_kinds.hpp"
 #include "kazooie_objects/extra_health.hpp"
+#include "kazooie_objects/ground_log.hpp"
+#include "kazooie_objects/jigsaw_game.hpp"
 #include "kazooie_objects/lair.hpp"
 #include "kazooie_objects/lair_game.hpp"
 #include "kazooie_objects/lair_characters.hpp"
+#include "kazooie_objects/lair_silo.hpp"
 #include "kazooie_objects/pads.hpp"
+#include "kazooie_objects/mountain_cliff.hpp"
+#include "kazooie_objects/honeycomb_tree.hpp"
+#include "kazooie_objects/tooies_mountain.hpp"
 #include "kazooie_objects/world_exit.hpp"
 #include "kazooie_pieces.hpp"
 #include "kazooie_voices.hpp"
 #include "kazooie_progress.hpp"
 #include "kazooie_start.hpp"
+#include "kazooie_title.hpp"
+#include "kazooie_title_logo.hpp"
 #include "librecomp/game.hpp"
 #include "miniz.h"
 #include "recomp.h"
@@ -47,12 +58,15 @@ constexpr uint32_t kKazooieAssetTable = 0x5E90;
 constexpr uint16_t kFirstLevelModel = 0x146B;
 constexpr uint16_t kLastLevelModel = 0x1515;
 constexpr uint16_t kLobbyOpaque = 0x14F3;
+constexpr uint16_t kTitleModel = 0x149E;
 constexpr uint16_t kLobbyTranslucent = 0x150B;
 constexpr uint16_t kFirstLayout = 0x71C; // plus the map's number
 constexpr uint8_t kLobbyMap = 0x69;
 constexpr uint8_t kSandcastle = 0x0A;
 constexpr uint8_t kCoveMap = 0x07;
 constexpr uint16_t kSandcastleDoor = 250; // radius
+// Tooie sorts a layout into cubes of this size, for every map but a few of its own.
+constexpr int kCubeSize = 1300;
 
 struct KazooieMap {
     uint8_t map;
@@ -146,6 +160,13 @@ constexpr uint16_t kFirstSlot = kFreeSlots + 1;
 constexpr uint32_t kMapOverlay = 672;
 constexpr uint32_t kCounterOverlay = 845; // scinfobar
 constexpr uint32_t kMapTableOffset = 0xF10;
+// Where the game keeps the number of its title logo's model: the title screen's
+// (chintrochar, twice) and that of the demo's first scenes (chattract).
+struct LogoPlace {
+    uint32_t overlay;
+    uint32_t offset;
+};
+constexpr LogoPlace kLogoPlaces[] = {{440, 0x47F0}, {440, 0x4810}, {208, 0x484}};
 constexpr uint32_t kMapRowSize = 14;
 constexpr uint32_t kMapRows = 228;
 constexpr uint8_t kDoorCategory = 5; // of a layout's records
@@ -164,6 +185,8 @@ constexpr uint32_t kRestartMap = 0x80127050; // where a fall or a death returns 
 constexpr uint32_t kRestartEntrance = 0x80127052;
 constexpr uint32_t kTooieLayouts = 0x955; // plus the map's number
 constexpr uint16_t kTooieLairModel = 0x1CFD;
+constexpr uint16_t kTooiesMountainModel = 0x1CF9;
+constexpr uint16_t kKazooiesMountainModel = 0x14CF;
 constexpr const char* kSaveFile = "kazooietooie.bin";
 
 // --- Model layout ----------------------------------------------------------
@@ -172,8 +195,11 @@ constexpr uint32_t kKazooieHeader = 0x38;
 constexpr uint32_t kTooieHeader = 0x50;
 
 bool g_lobby_ready = false;
+bool g_lobby_layout = false; // Kazooie's, in the slot of its own number
 constexpr uint32_t kSpiralMountainMap = 0x01;
-constexpr uint16_t kBottles = 0x37A; // at a molehill; never left out of the lobby
+uint16_t g_mended_mountain = 0; // the slot of Tooie's with its cliff whole
+bool g_title_scene = false; // Kazooie's title can be shown
+uint16_t g_title_logo = 0;      // the slot of the logo of both games
 
 uint16_t be16(std::span<const uint8_t> b, size_t off) {
     return static_cast<uint16_t>((b[off] << 8) | b[off + 1]);
@@ -255,7 +281,9 @@ bool convert_command(uint32_t& w0, uint32_t& w1) {
     }
 }
 
-std::vector<uint8_t> inflate_raw(std::span<const uint8_t> data, size_t size) {
+// With `padded`, the size is one that the data was rounded up to.
+std::vector<uint8_t> inflate_raw(std::span<const uint8_t> data, size_t size,
+                                 bool padded = false) {
     std::vector<uint8_t> out(size);
     mz_stream stream{};
     if (mz_inflateInit2(&stream, -MAX_WBITS) != MZ_OK) return {};
@@ -266,6 +294,7 @@ std::vector<uint8_t> inflate_raw(std::span<const uint8_t> data, size_t size) {
     mz_inflate(&stream, Z_FINISH);
     const size_t produced = stream.total_out;
     mz_inflateEnd(&stream);
+    if (padded && size - produced < 16) return out;
     if (produced != size) return {};
     return out;
 }
@@ -303,6 +332,9 @@ std::vector<uint8_t> pack(const std::vector<uint8_t>& data) {
 // are only 16 bits, so a second such step leads back to what is shown.
 constexpr uint32_t kDrawNothing = 4;
 constexpr uint32_t kDrawInAreas = 15;
+constexpr uint32_t kTextureWrap = 16;
+constexpr uint32_t kMipmapped = 0x2; // these three bits are in the model's type
+constexpr uint32_t kAnyMipmaps = 0x182;
 
 bool convert_areas(std::vector<uint8_t>& model, uint32_t first) {
     std::vector<uint32_t> waiting{first};
@@ -374,6 +406,14 @@ bool convert_areas(std::vector<uint8_t>& model, uint32_t first) {
             put32(model, back + 4, shown == 0 ? 0 : at + shown - back);
             put32(model, at, kDrawNothing);
             put32(model, at + 4, moved - at);
+            break;
+        }
+        case kTextureWrap: {
+            // Kazooie always sets up mipmaps here. Tooie takes the setup from the
+            // model's type, and without one it draws from address 0.
+            constexpr size_t kType = 0x0A;
+            const uint32_t type = be16(model, kType);
+            if ((type & kAnyMipmaps) == 0) put16(model, kType, type | kMipmapped);
             break;
         }
         default: break;
@@ -559,6 +599,12 @@ uint32_t tooie_map(uint8_t map) {
     return 0;
 }
 
+uint32_t layout_number(uint32_t map) {
+    if (map == kTooiesMountain && joined_mountain() != 0) return joined_mountain();
+    const bool lobby = map == kTooieLairMap && g_lobby_ready && g_lobby_layout;
+    return lobby ? kKazooieMapBase + kLobbyMap : map;
+}
+
 uint8_t kazooie_map(uint32_t tooie_map) {
     if (tooie_map == kTooieLairMap) return kLobbyMap;
     for (const KazooieMap& entry : kKazooieMaps) {
@@ -593,9 +639,96 @@ static void list_doors(uint32_t map, const std::vector<Record>& records) {
 static void add_lair_records(uint32_t map, const std::vector<Record>& kazooie,
                              std::vector<Record>& converted) {
     lair_records(map, kazooie);
+    add_lair_silos(map, converted);
     if (!piece_on("dialogue")) return;
     const std::vector<Record> taunts = taunt_records(map);
     converted.insert(converted.end(), taunts.begin(), taunts.end());
+}
+
+// Unpacked, or empty if either model is not as expected.
+static std::vector<uint8_t> mended_mountain(std::span<const uint8_t> tooie,
+                                            std::span<const uint8_t> kazooie) {
+    const auto start_of = [&](uint32_t id) {
+        return kTooieAssetData + (be32(tooie, kTooieAssetTable + id * 4) >> 8) * size_t{4};
+    };
+    const size_t first = start_of(kTooiesMountainModel);
+    const size_t end = start_of(kTooiesMountainModel + 1);
+    const std::vector<uint8_t> source = read_asset(kazooie, kKazooiesMountainModel);
+    if (first + 2 >= end || end > tooie.size() || source.size() < 4) return {};
+    std::string error;
+    std::vector<uint8_t> mended;
+    const std::vector<uint8_t> theirs = convert_model(source, error);
+    if (!theirs.empty()) {
+        mended = mend_cliff(inflate_raw(tooie.subspan(first + 2, end - first - 2),
+                                        be16(tooie, first) * size_t{16}, true),
+                            theirs, error);
+    }
+    std::fprintf(stderr, "[mountain] the cliff by the waterfall: %s\n",
+                 mended.empty() ? error.c_str() : "whole again");
+    return mended;
+}
+
+// Tooie's title logo as KAZOOIE-TOOIE, or nothing.
+std::vector<uint8_t> title_logo(std::span<const uint8_t> tooie,
+                                std::span<const uint8_t> kazooie) {
+    const auto start_of = [&](uint32_t id) {
+        return kTooieAssetData + (be32(tooie, kTooieAssetTable + id * 4) >> 8) * size_t{4};
+    };
+    const size_t first = start_of(kTooieLogoModel);
+    const size_t end = start_of(kTooieLogoModel + 1);
+    std::vector<uint8_t> logo;
+    std::string error = "Tooie's logo is missing";
+    if (first + 2 < end && end <= tooie.size()) {
+        logo = make_title_logo(inflate_raw(tooie.subspan(first + 2, end - first - 2),
+                                           be16(tooie, first) * size_t{16}, true),
+                               read_asset(kazooie, kKazooieLogoModel), error);
+    }
+    std::fprintf(stderr, "[title] the logo: %s\n",
+                 logo.empty() ? error.c_str() : "Kazooie-Tooie");
+    return logo;
+}
+
+// Tooie leaves out objects that aren't in the thousand units around a level's model.
+// The title's is flat, with most of its objects in the air: Kazooie's own list of maps
+// adds a thousand to it each way (sMapModelDescriptions in core2/mapModel.c).
+static void make_room_above(std::vector<uint8_t>& model) {
+    constexpr size_t kVertices = 0x10; // where they are, and with them their limits
+    constexpr int kMore = 1000;
+    const size_t limits = be32(model, kVertices);
+    if (limits + 12 > model.size()) return;
+    for (size_t i = 0; i < 6; i++) { // the three least, then the three most
+        const size_t at = limits + i * 2;
+        const int wider = static_cast<int16_t>(be16(model, at)) + (i < 3 ? -kMore : kMore);
+        model[at] = static_cast<uint8_t>(wider >> 8);
+        model[at + 1] = static_cast<uint8_t>(wider);
+    }
+}
+
+using Limits = std::array<int16_t, 6>; // of a model: the three least, then the three most
+
+// The cube that a coordinate is in, rounded as the game does it.
+static int cube_of(int value) {
+    return value < 0 ? value / kCubeSize - 1 : value / kCubeSize;
+}
+
+// Tooie has cubes only where the level's model is, and it never looks for doors in
+// what lies outside them. A few of Kazooie's doors lie just behind the last wall, so
+// those move to the edge of the nearest cube.
+static void keep_doors_in_cubes(uint32_t map, const Limits& limits,
+                                std::vector<Record>& records) {
+    for (Record& record : records) {
+        if (record.category != kDoorCategory) continue;
+        for (size_t axis = 0; axis < 3; axis++) {
+            // One unit inside, as the game's division is not exact.
+            const int least = cube_of(limits[axis]) * kCubeSize + 1;
+            const int most = (cube_of(limits[axis + 3]) + 1) * kCubeSize - 1;
+            const int at = std::clamp<int>(record.position[axis], least, most);
+            if (at == record.position[axis]) continue;
+            std::fprintf(stderr, "[kazooie] map 0x%02X: a door moved by %d to be found\n",
+                         map, at - record.position[axis]);
+            record.position[axis] = static_cast<int16_t>(at);
+        }
+    }
 }
 
 ImportResult import_levels(std::vector<uint8_t>& tooie,
@@ -622,18 +755,27 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         put32(tooie, entry(slot), static_cast<uint32_t>(offset / 4) << 8);
     };
 
+    std::map<uint32_t, Limits> limits; // of each level model
     for (uint32_t i = 0; i < kLevelSlots; i++) {
         const uint32_t id = kFirstLevelModel + i;
         append_at(kFirstSlot + i);
         const std::vector<uint8_t> source = read_asset(kazooie, id);
         if (source.size() < 4 || be32(source, 0) != kMagic) continue;
         std::string error;
-        const std::vector<uint8_t> model = convert_model(source, error);
+        log_ground(id, source);
+        std::vector<uint8_t> model = convert_model(source, error);
         if (model.empty()) {
             std::fprintf(stderr, "[kazooie] model 0x%04X: %s\n", id,
                          error.c_str());
             result.failed++;
             continue;
+        }
+        if (id == kTitleModel) make_room_above(model);
+        constexpr size_t kVertices = 0x10; // where they are, and with them the limits
+        if (const size_t at = be32(model, kVertices); at + 12 <= model.size()) {
+            for (size_t k = 0; k < 6; k++) {
+                limits[id][k] = static_cast<int16_t>(be16(model, at + k * 2));
+            }
         }
         // Every model in the retail game is packed, and the loader only makes
         // room in memory for ones that are, so these have to be packed too.
@@ -650,6 +792,8 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         result.bytes += model.size();
     }
     append_at(kFirstSlot + kLevelSlots);
+
+    measure_honeycomb_tree(read_asset(kazooie, kKazooiesMountainModel));
 
     // The sprites of the collectables, a little further on in the same run.
     uint32_t last_slot = kFirstSlot + kLevelSlots;
@@ -669,6 +813,14 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
             if (red.empty()) std::fprintf(stderr, "[kazooie] no red honeycomb\n");
             else sprites.push_back({kRedHealthSprite, std::move(red)});
         }
+        // Last, because the slots have to be filled in order.
+        add_egg_pictures([&](uint16_t id) -> std::vector<uint8_t> {
+            const size_t start = start_of(id);
+            const size_t stop = start_of(id + 1);
+            if (start + 2 >= stop || stop > tooie.size()) return {};
+            return inflate_raw(std::span<const uint8_t>(tooie).subspan(start + 2, stop - start - 2),
+                               be16(tooie, start) * size_t{16}, true);
+        }, sprites);
     }
     for (const Asset& asset : sprites) {
         while (last_slot < asset.id) append_at(++last_slot);
@@ -678,24 +830,66 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         append_at(++last_slot);
     }
 
+    // Tooie's mountain with its cliff whole takes the next one. The original stays
+    // as it is, and on_overlay_loaded tells the game which to use.
+    if (piece_on("scenery") && last_slot + 1 < kFreeSlots + kFreeSlotCount) {
+        const std::vector<uint8_t> packed = pack(mended_mountain(tooie, kazooie));
+        if (!packed.empty()) {
+            put32(tooie, entry(last_slot), be32(tooie, entry(last_slot)) | kPackedModel);
+            tooie.insert(tooie.end(), packed.begin(), packed.end());
+            g_mended_mountain = static_cast<uint16_t>(last_slot);
+            append_at(++last_slot);
+        }
+    }
+
+    // The logo is in a slot of its own in the same way.
+    if (piece_on("logo") && last_slot + 1 < kFreeSlots + kFreeSlotCount) {
+        const std::vector<uint8_t> packed = pack(title_logo(tooie, kazooie));
+        if (!packed.empty()) {
+            put32(tooie, entry(last_slot), be32(tooie, entry(last_slot)) | kPackedModel);
+            tooie.insert(tooie.end(), packed.begin(), packed.end());
+            g_title_logo = static_cast<uint16_t>(last_slot);
+            append_at(++last_slot);
+        }
+    }
+
     // The layouts go in another run of empty slots, in the same way.
     const uint32_t first_layout = kTooieLayouts + kKazooieMapBase;
     size_t scenery = 0;
     for (uint32_t map = 0; map < 0x100; map++) {
         append_at(first_layout + map);
+        if (map == 0) { // Kazooie has none, so Tooie's mountain goes here
+            const uint32_t from = be32(tooie, entry(kTooieLayouts + kTooiesMountain)) >> 8;
+            const uint32_t to = be32(tooie, entry(kTooieLayouts + kTooiesMountain + 1)) >> 8;
+            const std::vector<uint8_t> packed = pack(join_mountains(
+                std::span<const uint8_t>(tooie).subspan(
+                    kTooieAssetData + from * size_t{4}, (to - from) * size_t{4}),
+                read_asset(kazooie, kFirstLayout + kSpiralMountainMap)));
+            if (packed.empty()) continue;
+            put32(tooie, entry(first_layout), be32(tooie, entry(first_layout)) | kPackedLayout);
+            tooie.insert(tooie.end(), packed.begin(), packed.end());
+            use_joined_mountain(kKazooieMapBase);
+            continue;
+        }
         std::vector<Record> records;
         std::vector<Camera> cameras;
         std::vector<Prop> props;
         std::vector<RawRecord> places;
         const std::vector<uint8_t> source = read_asset(kazooie, kFirstLayout + map);
-        if (tooie_map(static_cast<uint8_t>(map)) < kKazooieMapBase) continue;
+        // The lobby is Tooie's own lair, but its layout is here with the others, and
+        // layout_number finds it. There is not enough room in place of the lair's.
+        const bool lobby = map == kLobbyMap;
+        if (!lobby && tooie_map(static_cast<uint8_t>(map)) < kKazooieMapBase) continue;
         if (source.empty() || !read_layout(source, records, &cameras, &props, &places)) {
             std::fprintf(stderr, "[kazooie] layout of map 0x%02X not understood\n",
                          map);
             result.failed++;
             continue;
         }
-        if (map == kSpiralMountainMap) remember_mountain(records);
+        if (map == kSpiralMountainMap) {
+            move_honeycomb_tree(records, &props);
+            remember_mountain(records);
+        }
         if (map == kCoveMap) remember_cove(records);
         enemy_records(map, records, std::move(places));
         if (!piece_on("cameras")) cameras.clear();
@@ -707,7 +901,9 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
                              map, record.id);
             }
         }
-        std::vector<Record> converted = convert_records(records, tooie_map, cameras);
+        std::vector<Record> converted = lobby
+                                            ? convert_lobby(records, tooie_map, cameras)
+                                            : convert_records(records, tooie_map, cameras);
         if (map == kSandcastle) {
             // Banjo floats in front of this one, against its boards.
             for (Record& record : converted) {
@@ -725,6 +921,11 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
         if (piece_on("mumbo")) add_magic_places(map, source);
         add_loose_items(map, props, converted);
         fit_enemies(converted);
+        for (const KazooieMap& level : kKazooieMaps) {
+            if (level.map != map) continue;
+            const auto found = limits.find(level.opaque);
+            if (found != limits.end()) keep_doors_in_cubes(map, found->second, converted);
+        }
         list_doors(map, converted);
         const std::vector<uint8_t> packed =
             pack(write_layout(converted, {}, cameras, props));
@@ -733,68 +934,10 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
               be32(tooie, entry(first_layout + map)) | kPackedLayout);
         tooie.insert(tooie.end(), packed.begin(), packed.end());
         result.layouts++;
+        if (lobby) g_lobby_layout = true;
     }
     append_at(first_layout + 0x100);
     std::fprintf(stderr, "[kazooie] %zu pieces of scenery\n", scenery);
-
-    // The lobby's goes over the layout of Tooie's lair, which is larger. Moving
-    // it instead would change the size of the asset before it.
-    const uint32_t lair = kTooieLayouts + kTooieLairMap;
-    const uint32_t lair_start = be32(tooie, entry(lair)) >> 8;
-    const size_t room = ((be32(tooie, entry(lair + 1)) >> 8) - lair_start) * 4;
-    std::vector<Record> records;
-    std::vector<Camera> cameras;
-    const std::vector<uint8_t> lobby = read_asset(kazooie, kFirstLayout + kLobbyMap);
-    std::vector<Prop> props;
-    std::vector<RawRecord> places;
-    if (read_layout(lobby, records, &cameras, &props, &places)) {
-        read_door_views(kLobbyMap, lobby);
-        enemy_records(kLobbyMap, records, std::move(places));
-        if (!piece_on("cameras")) cameras.clear();
-        std::vector<Record> converted = convert_lobby(records, tooie_map, cameras);
-        add_lair_records(kLobbyMap, records, converted);
-        list_doors(kLobbyMap, converted);
-        std::vector<uint8_t> packed =
-            pack(write_layout(converted, {}, cameras, props));
-        if (packed.size() > room && !props.empty()) {
-            std::fprintf(stderr, "[kazooie] no room for the lobby's scenery (%zu)\n",
-                         props.size());
-            packed = pack(write_layout(converted, {}, cameras));
-        }
-        if (packed.size() > room && !cameras.empty()) {
-            std::fprintf(stderr, "[kazooie] no room for the lobby's cameras\n");
-            cameras.clear();
-            converted = convert_lobby(records, tooie_map, cameras);
-            add_lair_records(kLobbyMap, records, converted);
-            packed = pack(write_layout(converted, {}, cameras));
-        }
-        // Doors matter more than objects, if there is not room for both.
-        while (packed.size() > room) {
-            const auto object = std::find_if(
-                converted.rbegin(), converted.rend(), [](const Record& record) {
-                    return record.category == kEntranceCategory && record.id >= kActorBase &&
-                           record.id != kActorBase + kBottles;
-                });
-            if (object == converted.rend()) break;
-            std::fprintf(stderr, "[kazooie] no room in the lobby for object 0x%X\n",
-                         object->id - kActorBase);
-            converted.erase(std::next(object).base());
-            packed = pack(write_layout(converted, {}, cameras));
-        }
-        if (packed.size() <= room) {
-            put32(tooie, entry(lair), (lair_start << 8) | kPackedLayout);
-            std::copy(packed.begin(), packed.end(),
-                      tooie.begin() + kTooieAssetData + lair_start * size_t{4});
-            result.layouts++;
-        } else {
-            std::fprintf(stderr, "[kazooie] lobby layout is too large (%zu of %zu)\n",
-                         packed.size(), room);
-            result.failed++;
-        }
-    } else {
-        std::fprintf(stderr, "[kazooie] lobby layout not understood\n");
-        result.failed++;
-    }
 
     const auto size_of = [&](uint16_t kazooie_id) {
         const uint32_t id = tooie_asset_id(kazooie_id);
@@ -802,6 +945,7 @@ ImportResult import_levels(std::vector<uint8_t>& tooie,
     };
     result.lobby = size_of(kLobbyOpaque) != 0 && size_of(kLobbyTranslucent) != 0;
     if (!piece_on("models")) return result;
+    result.title = size_of(kTitleModel) != 0;
     const ObjectReport objects = add_objects(tooie, kazooie);
     std::fprintf(stderr, "[kazooie] %u object models, %u animations and %u sprites "
                  "added, %u failed\n",
@@ -834,7 +978,11 @@ static void start_pieces(std::span<const uint8_t> rom) {
     if (piece_on("mountain")) start_mumbos_mountain();
     if (audio) use_kazooie_sounds();
     register_enemies();
+    if (piece_on("title")) register_title();
     start_lair(tooie_asset); // off with KT_LAIR_DOORS=0
+    if (piece_on("jigsaw")) {
+        start_jigsaw([&](uint32_t asset) { return read_asset(rom, asset); });
+    }
 }
 
 void import_if_present(const std::filesystem::path& folder) {
@@ -856,6 +1004,7 @@ void import_if_present(const std::filesystem::path& folder) {
     const ImportResult result = import_levels(tooie, rom);
     if (result.models != 0) recomp::set_rom_contents(std::move(tooie));
     g_lobby_ready = result.lobby;
+    g_title_scene = result.title;
     std::fprintf(stderr, "[kazooie] %u level models and %u layouts added, %u failed, "
                  "%zu bytes\n",
                  result.models, result.layouts, result.failed, result.bytes);
@@ -869,6 +1018,7 @@ void update_restart_point(uint8_t* rdram) {
     const auto address = [](uint32_t vram) {
         return static_cast<gpr>(static_cast<int32_t>(vram));
     };
+    if (title_on(rdram)) return; // nobody plays there, so nothing comes back to it
     const uint32_t current = MEM_HU(0, address(kCurrentMap));
     const uint32_t old_map = MEM_HU(0, address(kRestartMap));
     const uint32_t old_entrance = MEM_HU(0, address(kRestartEntrance));
@@ -967,9 +1117,25 @@ void on_overlay_loaded(uint8_t* rdram, uint32_t overlay_index,
                        uint32_t code_base) {
     if (overlay_index == kCounterOverlay && g_lobby_ready && piece_on("collectables")) {
         show_token_icon(rdram, code_base);
+        show_caterpillar_icon(rdram, code_base);
     }
-    if (overlay_index != kMapOverlay || !g_lobby_ready) return;
+    if (piece_on("title") && g_title_scene) {
+        put_title_in_loop(rdram, overlay_index, code_base);
+    }
+    for (const LogoPlace& place : kLogoPlaces) {
+        if (g_title_logo == 0 || place.overlay != overlay_index) continue;
+        const gpr at = static_cast<int32_t>(code_base + place.offset);
+        if (MEM_HU(0, at) == kTooieLogoModel) MEM_H(0, at) = static_cast<int16_t>(g_title_logo);
+    }
+    if (overlay_index != kMapOverlay) return;
     const gpr table = static_cast<int32_t>(code_base + kMapTableOffset);
+    for (uint32_t row = 0; row < kMapRows && g_mended_mountain != 0; row++) {
+        const gpr at = table + row * kMapRowSize;
+        if (MEM_HU(0, at) == kTooiesMountain && MEM_HU(2, at) == kTooiesMountainModel) {
+            MEM_H(2, at) = static_cast<int16_t>(g_mended_mountain);
+        }
+    }
+    if (!g_lobby_ready) return;
     for (uint32_t row = 0; row < kMapRows; row++) {
         const gpr at = table + row * kMapRowSize;
         if (MEM_HU(0, at) != kTooieLairMap) continue;

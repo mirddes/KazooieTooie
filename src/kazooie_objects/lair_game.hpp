@@ -64,6 +64,7 @@ bool player_stands(Game& game);
 // held.
 void hold_player(Game& game);
 void release_player(Game& game);
+void show_player(Game& game, uint8_t* rdram, bool shown);
 
 enum class Button : uint32_t { Z = 1, A = 8, B = 9, CDown = 11 };
 bool pressed(Game& game, uint8_t* rdram, Button button); // also while held
@@ -77,10 +78,10 @@ void show_only_part(Game& game, uint32_t part, uint32_t count);
 // none.
 gpr mesh_effect(Game& game, uint8_t* rdram, gpr actor, uint32_t mesh);
 gpr map_mesh_effect(Game& game, uint8_t* rdram, uint32_t mesh);
-// The same for water with waves, which has a height of its own: an s16 at
-// kWaterHeight, up from where the model has it.
+// The same for water with waves (Tooie's idwater), which has a height of its own.
 gpr map_water(Game& game, uint8_t* rdram, uint32_t mesh);
-constexpr uint32_t kWaterHeight = 0x34;
+// Puts such water this far up from where the model has it, from its next frame on.
+void set_water_height(uint8_t* rdram, gpr water, int32_t height);
 void fade_mesh(Game& game, gpr effect, uint32_t from, uint32_t to,
                float seconds);
 

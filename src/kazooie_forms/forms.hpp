@@ -56,8 +56,24 @@ bool transform_player(uint8_t* rdram, recomp_context* ctx, uint32_t player,
                       Form form);
 bool transform_player(Game& game, uint8_t* rdram, uint32_t player, Form form);
 
-// Whether the player is the crocodile in the middle of a bite.
+// What the player rides in Freezeezy Peak (sled.cpp).
+enum class Ride : uint32_t {
+    None,
+    Walrus, // on the race sled
+    Banjo,  // on the scarf sled, wherever that goes
+    Lost,   // not riding: the race is lost, on foot or on the sled
+};
+Ride player_ride(uint8_t* rdram, gpr player);
+// From one to the other, at once. None gets off, or falls off the scarf sled.
+void start_ride(Game& game, uint8_t* rdram, gpr player, Ride ride);
+
+// Whether the player is the crocodile in the middle of a bite. It bites on while it
+// chews on something.
 bool crocodile_is_biting(uint8_t* rdram, uint32_t player);
+bool crocodile_is_chewing(uint8_t* rdram, uint32_t player);
+// The biting crocodile has caught something. If it is `wrong` it coughs it up after.
+// Call it again with `wrong` to say so later.
+void crocodile_eats(Game& game, uint8_t* rdram, uint32_t player, bool wrong);
 
 } // namespace tooie::kazooie
 

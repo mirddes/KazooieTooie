@@ -1798,6 +1798,20 @@ void func_8032B4DC(Actor *this, ActorMarker *arg1, s32 arg2) {
     }
 }
 
+// Port: func_803048E0 with func_8032B38C. An enemy inside a wall has a place marked in
+// front of it, where its honeycomb comes out. At the enemy itself it sticks in the wall.
+static NodeProp *prize_place(Actor *this) {
+    NodeProp *place = nodeprop_findByActorIdAndActorPosition(0xF7, this);
+    f32 reach = func_8033229C(this->marker) * 4.0f;
+    f32 away[3];
+
+    if (place == NULL) return NULL;
+    away[0] = place->position_x - this->position[0];
+    away[1] = place->position_y - this->position[1];
+    away[2] = place->position_z - this->position[2];
+    return away[0] * away[0] + away[1] * away[1] + away[2] * away[2] < reach * reach ? place : NULL;
+}
+
 void func_8032B5C0(ActorMarker *arg0, ActorMarker *arg1, CollisionParams *arg2) {
     Actor *this;
     s32 drop_bundle_num;
@@ -1873,7 +1887,7 @@ void func_8032B5C0(ActorMarker *arg0, ActorMarker *arg1, CollisionParams *arg2) 
                     }
                     if (kz_has_points(arg0) && ((sp50[0] != 0.0f) || (sp50[1] != 0.0f) || (sp50[2] != 0.0f))) {
                         SPAWNQUEUE_ADD_BUNDLE_WITH_YAW_F32(drop_bundle_num + BUNDLE_15__JIGGY, sp50[0], sp50[1], sp50[2], player_yaw);
-                    } else if (this->unk16C_3 && FALSE /* port: places marked for the prize to come from */) {
+                    } else if (this->unk16C_3 && (sp48 = prize_place(this)) != NULL) {
                         sp50[0] = (f32) sp48->position_x;
                         sp50[1] = (f32) sp48->position_y;
                         sp50[2] = (f32) sp48->position_z;
@@ -2747,6 +2761,7 @@ s32 func_80307258(f32 arg0[3], s32 arg1, s32 arg2) {
     Struct_core2_7AF80_2 *var_v1;
     Struct_core2_7AF80_1 *temp_v0;
 
+    if (arg1 < 0) return -1; // port: in no area, where the original reads what is before the list
     temp_v0 = &D_8036A9BC[arg1];
     var_v1 = temp_v0->unk8 + arg2;
     if (((arg0[0] - var_v1->position[0]) * (arg0[0] - var_v1->position[0])) + (((arg0[2] - var_v1->position[2]) * (arg0[2] - var_v1->position[2]))) < (var_v1->radius * var_v1->radius)) {

@@ -133,7 +133,8 @@ int chmole_learnedAllGameAbilities(void){
 Actor *func_802D94B4(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx){
     Actor *actor = marker_getActor(marker);
 
-    if(actor->state != MOLE_STATE_1_AWAITING_PLAYER && actor->state != MOLE_STATE_5_REFRESHER){
+    // port: nobody comes out once he is dead
+    if(!kz_bottles_dead() && actor->state != MOLE_STATE_1_AWAITING_PLAYER && actor->state != MOLE_STATE_5_REFRESHER){
         modelRender_setAppendageVisibility(3, 0);
         modelRender_setAppendageVisibility(4, 0);
         actor = actor_draw(marker, gfx, mtx, vtx);

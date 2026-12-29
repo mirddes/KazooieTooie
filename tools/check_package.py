@@ -13,7 +13,7 @@ import sys
 
 from common import ROOT
 
-SKIP = {".git", "build-tree", "play", "__pycache__"}
+SKIP = {".git", "build-tree", "dist", "play", "__pycache__"}
 TEXT = {".c", ".cpp", ".h", ".hpp", ".py", ".md", ".txt", ".patch", ".toml", ".yml", ""}
 LARGEST = 400_000
 # The project's own logos, and no others, with how such a file begins.
@@ -50,7 +50,9 @@ def main():
         if len(data) > LARGEST:
             found.append("larger than expected")
         if path != ROOT / "tools" / "check_package.py":
-            found += [what for pattern, what in FORBIDDEN if pattern.search(data)]
+            found += [what for pattern, what in FORBIDDEN if pattern.search(data)
+                      # Licence texts name their authors, and must stay as they are.
+                      and not (what == "an email address" and name.parts[0] == "licenses")]
         found += ["a private word" for word in private if word.lower() in data.lower()]
         for what in found:
             problems += 1

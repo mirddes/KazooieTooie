@@ -10,6 +10,8 @@ extern "C" {
 #endif
 
 void tooie_kz_view(uint8_t* rdram, recomp_context* ctx);
+// Whether the player's air is left alone (src/kazooie_objects/cove_water.cpp).
+int tooie_kz_air_rests(uint8_t* rdram, recomp_context* ctx);
 // Whether an object goes without a shadow (src/kazooie_objects/music_note.cpp).
 // Where the game makes a list: room for more objects (the same file).
 void tooie_kz_object_room(uint8_t* rdram, recomp_context* ctx);

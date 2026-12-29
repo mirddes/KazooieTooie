@@ -18,6 +18,7 @@ constexpr uint32_t kPushControls = 0x800F4CEC;
 constexpr uint32_t kPopControls = 0x800F4CC0;
 constexpr uint32_t kPlayers = 0x80135490; // a pointer for each
 constexpr uint32_t kPlayerButtons = 0x40;
+constexpr uint32_t kSetPlayerVisible = 0x800A3544; // (player record, whether)
 constexpr uint32_t kNewlyPressed = 0x800BD030;
 constexpr uint32_t kReadStick = 0x800BCF90; // (buttons, two floats)
 constexpr uint32_t kShowPart = 0x800DF744;
@@ -148,6 +149,11 @@ void release_player(Game& game) {
     game.call(kPopControls, player_number(game));
 }
 
+void show_player(Game& game, uint8_t* rdram, bool shown) {
+    const gpr player = MEM_W(0, guest(kPlayers) + player_number(game) * 4);
+    if (player != 0) game.call(kSetPlayerVisible, player, shown ? 1 : 0);
+}
+
 bool pressed(Game& game, uint8_t* rdram, Button button) {
     const gpr player = MEM_W(0, guest(kPlayers) + player_number(game) * 4);
     if (player == 0) return false;
@@ -197,6 +203,19 @@ gpr map_mesh_effect(Game& game, uint8_t* rdram, uint32_t mesh) {
 
 gpr map_water(Game& game, uint8_t* rdram, uint32_t mesh) {
     return map_effect(game, rdram, mesh, kWaterEffect);
+}
+
+void set_water_height(uint8_t* rdram, gpr water, int32_t height) {
+    // It moves from one height to the other in kSeconds, of which kPassed are over.
+    // With no time left, idwater takes the second height and adds its waves.
+    constexpr uint32_t kFrom = 0x0C; // s16
+    constexpr uint32_t kTo = 0x0E;   // s16
+    constexpr uint32_t kPassed = 0x14;
+    constexpr uint32_t kSeconds = 0x1C;
+    MEM_H(kFrom, water) = static_cast<int16_t>(height);
+    MEM_H(kTo, water) = static_cast<int16_t>(height);
+    write_float(rdram, water + kPassed, 0.0F);
+    write_float(rdram, water + kSeconds, 0.0F);
 }
 
 void fade_mesh(Game& game, gpr effect, uint32_t from, uint32_t to,

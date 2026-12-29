@@ -1,8 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba438904a6346b 100644
+index 51065c7454188b6ca53be01e29a4e4888059ef6c..35fd4a2a103e034a60f41e4d6635cfdbbae23724 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -102,6 +102,7 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
+@@ -102,9 +102,11 @@ target_sources(RecompiledFuncs PRIVATE ${FUNC_C_SOURCES} ${FUNC_CXX_SOURCES})
  
  # --- Main executable --------------------------------------------------------
  add_executable(BanjoTooieRecompiled)
@@ -10,7 +10,11 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
  
  set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/cutscene_skip.cpp
-@@ -114,6 +115,84 @@ set(SOURCES
++    ${CMAKE_SOURCE_DIR}/src/scene_skip.cpp
+     ${CMAKE_SOURCE_DIR}/src/main.cpp
+     ${CMAKE_SOURCE_DIR}/src/recomp_api.cpp
+     ${CMAKE_SOURCE_DIR}/src/camera_options.cpp
+@@ -114,6 +116,106 @@ set(SOURCES
      ${CMAKE_SOURCE_DIR}/src/breegull_trace.cpp
      ${CMAKE_SOURCE_DIR}/src/breegull_config.cpp
      ${CMAKE_SOURCE_DIR}/src/register_overlays.cpp
@@ -20,6 +24,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_dialog.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_forms/form_hooks.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_forms/form_moves.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_forms/sled.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_hooks.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_import.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_layout.cpp
@@ -29,11 +34,12 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_enemies/port/bridge.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_mumbo/mumbo.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_notes.cpp
-+    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/bigbutt.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/blubber.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/brentilda.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/carried_object.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/caterpillars.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/character.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/cheato_scene.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/chimpy.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/collectable_places.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/collectables.cpp
@@ -43,12 +49,16 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/treasure_hunt.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/empty_honeycomb.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_life.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_lives.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/flames.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/game_call.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/grublin.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/grunty_taunts.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/ground_log.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jiggy.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jigsaw_picture.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jigsaw_game.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jigsaw_images.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/jinjo.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/juju.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/kazooie_sprite.cpp
@@ -63,13 +73,16 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_witch_doors.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_water.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_progress.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/lair_silo.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/level_sign.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/level_stats.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/pickup_counters.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/counter_pictures.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/vile_counters.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/extra_health.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/drips.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/egg_kinds.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/ledge_grabs.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/loose_items.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mud_hut.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/moved_honeycombs.cpp
@@ -79,11 +92,22 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/object_tools.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/orange_pad.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/pads.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/peak_buildings.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/still_view_walls.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/switches.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mountain_cliff.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/honeycomb_tree.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/mountain_fliers.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/tooies_mountain.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/untaught_shoes.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/world_door.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_objects/world_exit.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_pause.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_progress.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_randomizer/hooks.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_randomizer/randomizer.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_randomizer/shuffle.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_randomizer/tables.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_rooms.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_save.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_first_times.cpp
@@ -91,11 +115,13 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_start.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_synth.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_text.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_title.cpp
++    ${CMAKE_SOURCE_DIR}/src/kazooie_title_logo.cpp
 +    ${CMAKE_SOURCE_DIR}/src/kazooie_voices.cpp
      ${CMAKE_SOURCE_DIR}/src/rom_decompression.cpp
      ${CMAKE_SOURCE_DIR}/src/test_harness.cpp
      ${CMAKE_SOURCE_DIR}/rsp/n_aspMain.cpp
-@@ -298,7 +377,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
+@@ -298,7 +400,9 @@ set(RECOMP_FRONTEND_N64MODERNRUNTIME_PATH ${N64MODERNRUNTIME_DIR})
  set(RECOMP_FRONTEND_RT64_PATH ${RT64_DIR})
  add_subdirectory(${RECOMPFRONTEND_DIR} ${CMAKE_BINARY_DIR}/RecompFrontend)
  
@@ -106,7 +132,7 @@ index 51065c7454188b6ca53be01e29a4e4888059ef6c..d367ca51e5c4bdaf9682386335ba4389
      recompui
      recompinput
 diff --git a/banjotooie.us.toml b/banjotooie.us.toml
-index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565b0f3fb48 100644
+index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..50bbd2750461e628fe0f0ca7f73782e79138afe1 100644
 --- a/banjotooie.us.toml
 +++ b/banjotooie.us.toml
 @@ -472,7 +472,7 @@ text = "tooie_cutscene_ticker(rdram, ctx);"
@@ -118,7 +144,7 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
  
  # func_80098BA8 is the verified player draw wrapper, so its entry and exit
  # bracket exactly the draws belonging to one player. The identity comes from
-@@ -732,3 +732,612 @@ func = "sumole_entrypoint_16"
+@@ -732,3 +732,877 @@ func = "sumole_entrypoint_16"
  before_vram = 0x80801AA0
  text = "tooie_on_jamjars_move_learned(rdram, ctx, final_move);"
  
@@ -158,6 +184,37 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +func = "gemarkersDll_entrypoint_0"
 +before_vram = 0x80800000
 +text = "if (tooie_kz_actor(rdram, ctx)) return;"
++
++# Kazooie's pictures in Tooie's jigsaw (src/kazooie_objects/jigsaw_game.cpp)
++[[patches.hook]] # makes room for the picture
++func = "func_800E80A0"
++before_vram = 0x800E80A0
++text = "tooie_kz_jigsaw_room(rdram, ctx);"
++
++[[patches.hook]] # and gives it back
++func = "func_800E8104"
++before_vram = 0x800E8104
++text = "tooie_kz_jigsaw_leave(rdram, ctx);"
++
++[[patches.hook]] # where the picture is
++func = "func_800E81D0"
++before_vram = 0x800E81D0
++text = "if (tooie_kz_jigsaw_picture(rdram, ctx)) return;"
++
++[[patches.hook]] # on the way back
++func = "func_800A9C50"
++before_vram = 0x800A9C50
++text = "tooie_kz_jigsaw_back(rdram, ctx);"
++
++[[patches.hook]] # $s5 is the jigsaw, which has just been given its title
++func = "func_80801EE8_chjiggygamenew"
++before_vram = 0x80802000
++text = "tooie_kz_jigsaw_title(rdram, ctx);"
++
++[[patches.hook]] # the number to write in a text
++func = "func_80802858_chjiggygamenew"
++before_vram = 0x80802858
++text = "if (tooie_kz_jigsaw_number(rdram, ctx)) return;"
 +
 +[[patches.instruction]] # room for 33 reference points instead of 23
 +func = "func_800DBFF8"
@@ -465,6 +522,11 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +text = "if (tooie_kz_portrait(rdram, ctx, 0)) return;"
 +
 +[[patches.hook]]
++func = "gczoomboxdata_entrypoint_0"
++before_vram = 0x80800020
++text = "tooie_kz_portrait_says(rdram, ctx);"
++
++[[patches.hook]]
 +func = "gczoomboxdata_entrypoint_1"
 +before_vram = 0x80800258
 +text = "if (tooie_kz_portrait(rdram, ctx, 1)) return;"
@@ -510,11 +572,85 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +before_vram = 0x8011065C
 +text = "tooie_kz_camera_shown(rdram, ctx);"
 +
++# The layouts of the lair's lobby and of Tooie's Spiral Mountain with Kazooie's
++# objects are not in place of Tooie's (src/kazooie_import.cpp)
++[[patches.hook]]
++func = "gsmaker_entrypoint_2"
++before_vram = 0x808000F0
++text = "tooie_kz_layout(rdram, ctx);"
++
 +# Cheato's page count, only near him (src/kazooie_objects/lair_cheato.cpp)
 +[[patches.hook]]
 +func = "func_80800068_chcheato"
 +before_vram = 0x808000A8
 +text = "if (tooie_kz_far_from_cheato(rdram, ctx)) goto after_3;"
++
++# No room name over Cheato's words about a page (src/kazooie_objects/cheato_scene.cpp)
++[[patches.hook]]
++func = "func_80800104_suautobaddies"
++before_vram = 0x80800104
++text = "if (tooie_kz_no_room_name(rdram, ctx)) return;"
++
++# The lair's stop of Jamjars' silos (src/kazooie_objects/lair_silo.cpp)
++[[patches.hook]]
++func = "func_8080015C_chsilo"
++before_vram = 0x8080015C
++text = "if (tooie_kz_silo_known(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_808001A8_chsilo"
++before_vram = 0x808001D0
++text = "tooie_kz_silo_stops(&ctx->r19);"
++
++[[patches.hook]]
++func = "func_80800238_chsilo"
++before_vram = 0x8080026C
++text = "tooie_kz_silo_stops(&ctx->r21);"
++
++[[patches.hook]]
++func = "func_80800238_chsilo"
++before_vram = 0x80800284
++text = "tooie_kz_silo_line(ctx);"
++
++[[patches.hook]]
++func = "func_80800238_chsilo"
++before_vram = 0x808002B4
++text = "tooie_kz_silo_face(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_808002E8_chsilo"
++before_vram = 0x80800318
++text = "tooie_kz_silo_stops(&ctx->r18);"
++
++[[patches.hook]]
++func = "func_808002E8_chsilo"
++before_vram = 0x80800334
++text = "tooie_kz_silo_chosen(ctx);"
++
++[[patches.hook]]
++func = "func_808004C0_chsilo"
++before_vram = 0x80800514
++text = "tooie_kz_silo_found(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_8080087C_chsilo"
++before_vram = 0x80800930
++text = "tooie_kz_silo_open(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_80800B80_chsilo"
++before_vram = 0x80800B80
++text = "if (tooie_kz_silo_not_yet(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_80800B80_chsilo"
++before_vram = 0x80800ED0
++text = "if (tooie_kz_silo_travel(rdram, ctx)) goto L_8080102C;"
++
++[[patches.hook]]
++func = "gldbstring_entrypoint_1"
++before_vram = 0x8080003C
++text = "if (tooie_kz_silo_words(rdram, ctx)) return;"
 +
 +# Kazooie's choice of which parts of a room to show (src/kazooie_rooms.cpp)
 +[[patches.hook]]
@@ -533,6 +669,12 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +func = "func_800A1968"
 +before_vram = 0x800A1E08
 +text = "tooie_kz_shade_player(rdram, ctx);"
++
++# How far above the floor that wears off there
++[[patches.hook]]
++func = "func_800A1968"
++before_vram = 0x800A1CDC
++text = "tooie_kz_shade_height(rdram, ctx);"
 +
 +# The scene of a world's door opening, and the lair's water (src/kazooie_objects/door_scene.cpp)
 +[[patches.hook]]
@@ -597,6 +739,11 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +before_vram = 0x808000AC
 +text = "if (ctx->r5 == 0x91 && tooie_kz_pad_untaught(rdram, ctx, 0x9)) return;"
 +
++[[patches.hook]] # shoes that the player can't wear yet
++func = "func_8080050C_chfootwear"
++before_vram = 0x80800590
++text = "tooie_kz_shoes_untaught(rdram, ctx, MEM_W(0x18, ctx->r29));"
++
 +# Kazooie's trees, grass and other scenery (src/kazooie_hooks.cpp)
 +[[patches.hook]]
 +func = "gsproplookup_entrypoint_0"
@@ -652,13 +799,82 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +[[patches.hook]]
 +func = "func_800DAE9C"
 +before_vram = 0x800DAEEC
-+text = "tooie_kz_play_time(rdram, ctx);"
++text = "tooie_kz_play_time(rdram, ctx); tooie_kz_random_step(rdram, ctx);"
 +
++# The randomizer (src/kazooie_randomizer/hooks.cpp).
++[[patches.hook]]
++func = "func_800D0BD4"
++before_vram = 0x800D0BD4
++text = "tooie_kz_random_collect(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_800D035C"
++before_vram = 0x800D035C
++text = "if (tooie_kz_random_count(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_800D1338"
++before_vram = 0x800D1338
++text = "if (tooie_kz_random_family(rdram, ctx)) return;"
++
++[[patches.hook]]
++func = "func_80800194_chcheatopage"
++before_vram = 0x808001C4
++text = "if (tooie_kz_random_bag()) goto after_2;"
++
++[[patches.hook]]
++func = "func_80800000_chhoneycarrier"
++before_vram = 0x80800090
++text = "if (tooie_kz_random_bag()) goto after_6;"
++
++[[patches.hook]]
++func = "func_80800880_chglowbo"
++before_vram = 0x80800968
++text = "if (tooie_kz_random_bag()) goto after_10;"
++
++[[patches.hook]]
++func = "sumole_entrypoint_1"
++before_vram = 0x80800140
++text = "tooie_kz_random_silo(rdram, ctx);"
++
++[[patches.hook]]
++func = "sumole_entrypoint_4"
++before_vram = 0x80800BFC
++text = "tooie_kz_random_silo(rdram, ctx);"
++
++[[patches.hook]]
++func = "sumole_entrypoint_4"
++before_vram = 0x80800D48
++text = "tooie_kz_random_silo(rdram, ctx);"
++
++[[patches.hook]]
++func = "sumole_entrypoint_16"
++before_vram = 0x80801A98
++text = "if (tooie_kz_random_lesson(rdram, ctx)) goto after_32;"
++
++# Kazooie's Jinjo faces and honeycomb ring (src/kazooie_objects/counter_pictures.cpp)
 +# Kazooie's Jinjo faces and honeycomb ring (src/kazooie_objects/counter_pictures.cpp)
 +[[patches.hook]]
 +func = "func_800A73F4"
 +before_vram = 0x800A7504
 +text = "tooie_kz_counters(rdram, ctx);"
++
++# Extra lives (src/kazooie_objects/extra_lives.cpp). The last two are where the player
++# loses all health and then dies whatever is left: quicksand, and message 0x30.
++[[patches.hook]]
++func = "func_800A17A8"
++before_vram = 0x800A17A8
++text = "tooie_kz_change_health(rdram, ctx);"
++
++[[patches.hook]]
++func = "func_80099B94"
++before_vram = 0x8009A0BC
++text = "tooie_kz_certain_death();"
++
++[[patches.hook]]
++func = "func_80099B94"
++before_vram = 0x8009A9DC
++text = "tooie_kz_certain_death();"
 +
 +# Both games' health upgrades together (src/kazooie_objects/extra_health.cpp)
 +[[patches.hook]]
@@ -727,15 +943,90 @@ index 5b533371c0e8e40f74a22b3c9bd9527bd334ca9c..a485c180b1e50e19f3713a8c4ef7b565
 +before_vram = 0x800A7990
 +text = "tooie_kz_leave_room(rdram, ctx);"
 +
++[[patches.hook]] # the player's air is about to go down or up
++func = "baairbar_entrypoint_0"
++before_vram = 0x80800000
++text = "if (tooie_kz_air_rests(rdram, ctx)) return;"
++
 +[[patches.hook]] # an egg or an explosion has met something
 +func = "glhittableDll_entrypoint_1"
 +before_vram = 0x80800084
 +text = "tooie_kz_egg_hit(rdram, ctx);"
++
++[[patches.hook]] # what a hit does to one of our enemies
++func = "func_80108F08"
++before_vram = 0x80108F5C
++text = "tooie_kz_own_hit(rdram, ctx);"
++
++[[patches.hook]] # the sled under Kazooie's walrus
++func = "func_800A0714"
++before_vram = 0x800A072C
++text = "tooie_kz_form_parts(rdram, ctx);"
++
++[[patches.hook]] # Tooie's molehills in Spiral Mountain wait for the player
++func = "func_80800270_chmole_training"
++before_vram = 0x80800270
++text = "if (tooie_kz_hill_waits(rdram, ctx)) return;"
++
++[[patches.hook]] # what they explain about the shoes (src/kazooie_objects/untaught_shoes.cpp)
++func = "func_80800088_chmole_training"
++before_vram = 0x808001EC
++text = "tooie_kz_lesson_over(rdram, ctx);"
++
++[[patches.hook]] # the file select has counted a file's Jiggies (src/kazooie_start.cpp)
++func = "func_80803738_chgameselect"
++before_vram = 0x80803788
++text = "tooie_kz_file_jiggies(rdram, ctx);"
++
++[[patches.hook]] # how far away an object is drawn
++func = "func_80101970"
++before_vram = 0x801019BC
++text = "tooie_kz_draw_distance(rdram, ctx);"
++
++[[patches.hook]] # Skipping a scene: many steps of the game for each frame
++func = "func_800123BC"
++before_vram = 0x800123BC
++text = "tooie_kz_skip_frame(rdram, ctx);"
++
++[[patches.hook]] # the music keeps to the frames: its thread needs their time
++func = "func_800FB968"
++before_vram = 0x800FB968
++text = "if (tooie_kz_skip_music(rdram, ctx)) return;"
++
++[[patches.hook]] # and its words, as if A were pressed for them only
++func = "gczoombox_entrypoint_4"
++before_vram = 0x80801E84
++text = "tooie_kz_skip_words(rdram, ctx);"
++
++[[patches.hook]] # what was seen in the last picture still counts as seen in the steps
++func = "func_800FFC3C"
++before_vram = 0x800FFC3C
++text = "if (tooie_kz_skip_seen(rdram, ctx)) return;"
++
++[[patches.hook]] # ledges in Kazooie's rooms (src/kazooie_objects/ledge_grabs.cpp)
++func = "func_800972BC"
++before_vram = 0x800972BC
++text = "tooie_kz_ledge_look(rdram, ctx);"
++
++[[patches.hook]] # whether there is one, in v0
++func = "func_800972BC"
++before_vram = 0x800974E8
++text = "tooie_kz_ledge_found(rdram, ctx);"
++
++[[patches.hook]] # whether the player can climb up, in v0
++func = "func_80097530"
++before_vram = 0x800976C8
++text = "tooie_kz_ledge_climb(rdram, ctx);"
++
++[[patches.hook]] # falling out of one of Kazooie's rooms
++func = "func_80095C94"
++before_vram = 0x800960F0
++text = "tooie_kz_void(rdram, ctx);"
 diff --git a/include/tooie_recomp.h b/include/tooie_recomp.h
-index f31249a3398fce0f864f477b7efc1643e52f3648..49b9b604fb29f9157a70211aa9f6a28bedbd1487 100644
+index f31249a3398fce0f864f477b7efc1643e52f3648..8fd674cdefb30f3bc18390892006d576fd4b921e 100644
 --- a/include/tooie_recomp.h
 +++ b/include/tooie_recomp.h
-@@ -10,6 +10,12 @@
+@@ -10,6 +10,14 @@
  #include "recomp.h"
  #include "tooie_camera_options.h"
  #include "tooie_breegull_controls.h"
@@ -743,7 +1034,9 @@ index f31249a3398fce0f864f477b7efc1643e52f3648..49b9b604fb29f9157a70211aa9f6a28b
 +#include "tooie_kazooie_audio.h"
 +#include "tooie_kazooie_dialog.h"
 +#include "tooie_kazooie_forms.h"
++#include "tooie_kazooie_jigsaw.h"
 +#include "tooie_kazooie_lair.h"
++#include "tooie_kazooie_randomizer.h"
 +#include "tooie_kazooie_start.h"
  
  #ifdef __cplusplus
@@ -767,25 +1060,191 @@ index 524cc074a9a19b2ca17ab3790c34ef7d29770672..8906f369fdf40c1f9130fab4d006fe81
  #ifdef _WIN32
      update_recording_notice(window, live ? 1 : notify_saved ? 2 : notify_error ? 3 : 0);
  #endif
+diff --git a/src/cutscene_skip.cpp b/src/cutscene_skip.cpp
+index b8b3257f82e8a545c240d0c7d3f0c6b79c2d9deb..4a3c5b9b3807e5e0be5341dbf94a277c1ab14d37 100644
+--- a/src/cutscene_skip.cpp
++++ b/src/cutscene_skip.cpp
+@@ -34,12 +34,16 @@
+ #include "tooie_recomp.h"
+ #include "librecomp/game.hpp"
+ #include "miniz.h"
++#include "kazooie_scenes.hpp"
++#include "kazooie_title.hpp"
++#include "scene_skip.hpp"
+ 
+ // Seconds since the first input poll (main.cpp), -1 before it.
+ extern "C" double tooie_harness_seconds();
+ 
+ namespace tooie::cutscene_skip {
+ 
++bool hold_enabled();
+ std::atomic<uint32_t> g_enabled{1};
+ // "Skip Straight to File Select" (AGENTS.md 7.16).
+ std::atomic<uint32_t> g_boot_skip{1};
+@@ -237,6 +241,35 @@ void texrect(Emitter& e, float x0, float y0, float size, float row0) {
+     e.cmd(0xF1000000U, (step << 16) | step);
+ }
+ 
++// Darkens the whole screen, by `darkness` 0..1, at the end of the frame's display list.
++void draw_dark(uint8_t* rdram, uint32_t cursor_addr, bool extended, float darkness) {
++    const uint32_t gfx = rd32(rdram, cursor_addr);
++    if ((gfx >> 24) != 0x80U || (gfx & 7U) != 0U || (gfx & 0x7FFFFFU) > 0x7F0000U) return;
++    Emitter e{rdram, gfx};
++    const uint32_t a = uint32_t(std::lround(std::fmin(std::fmax(darkness, 0.0f), 1.0f) * 255.0f));
++    e.cmd(0xE7000000U, 0);                         // gDPPipeSync
++    e.cmd(0xEF000000U | 0xACF0U, 0x00504240U);     // as for the comb
++    e.cmd(0xFCFFFFFFU, 0xFFFDF6FBU);               // G_CC_PRIMITIVE, both cycles
++    e.cmd(0xFA000000U, a);
++    // The game's frame, and no more: what is drawn is written back to the game's memory,
++    // and past the frame lies the heap.
++    constexpr uint32_t kWide = 304U * 4U, kHigh = 228U * 4U;
++    if (extended) {
++        e.cmd(kExtendedOpcode | 0x000005U /* G_EX_SETSCISSOR_V1 */, (0U << 2) | (kExOriginRight << 14));
++        e.cmd(0U, kHigh);
++        // From the left edge to the right edge of a widened frame.
++        e.cmd(kExtendedOpcode | kExSetRectAlign, kExOriginRight << 12);
++        e.cmd(0U, (0U - kWide) << 16);
++    }
++    else {
++        e.cmd(0xED000000U, (kWide << 12) | kHigh);
++    }
++    e.cmd(0xF6000000U | (kWide << 12) | kHigh, 0U);  // G_FILLRECT
++    if (extended) rect_align(e, kExOriginNone, 0);
++    e.cmd(0xE7000000U, 0);
++    wr32(rdram, cursor_addr, e.pc);
++}
++
+ // Appends the indicator at the end of the frame's display list. The texels
+ // travel inside the list, jumped over by a G_DL branch, so nothing outside the
+ // game's own frame buffer is written. `progress` 0..1 is the filled fraction,
+@@ -330,8 +363,8 @@ bool ticker_active(uint8_t* rdram) {
+ //     throne room (chkingjinjobits) tests to know he has been zapped. Its other
+ //     writes are per-scene cutscene flags (0x641, 0x644, ...), set and cleared
+ //     again by every scene, or flags the return sets anyway (0x360).
+-// The two other chains (0x194..0x192, 0x191..0x196) are not measured and are
+-// left unskippable rather than guessed at.
++// The two other chains (0x194..0x192, 0x191..0x196) are not measured. They run on to
++// their end instead, like every other scene (scene_skip.cpp).
+ struct Sequence { const char* name; uint16_t maps[12]; uint32_t count; };
+ constexpr Sequence kSequences[] = {
+     {"boot logos", {0x18B}, 1},
+@@ -406,6 +439,11 @@ void perform_skip(uint8_t* rdram, recomp_context* ctx) {
+ 
+ } // namespace
+ 
++// Whether one of chintroticker's sequences is on.
++bool sequence_running(uint8_t* rdram) {
++    return ticker_active(rdram) && skip_kind(g_ticker_state) != 0;
++}
++
+ // chintroticker's update, on entry: a0 = the ticker actor.
+ void on_ticker(uint8_t* rdram, recomp_context* ctx) {
+     g_ticker_self = static_cast<uint32_t>(ctx->r4);
+@@ -506,7 +544,8 @@ void on_frame_end(uint8_t* rdram, recomp_context* ctx, uint32_t dl_head, bool ex
+     // in play cannot fire later.
+     const bool logos = ticker_active(rdram) && g_ticker_state == 1U && rd16(rdram, kCurrentMap) == kLogoMap;
+     const bool attract = rd8(rdram, kGameModeByte) == 2U;
+-    if (!logos && !attract) g_bt_pad1_pressed.store(0U, std::memory_order_relaxed);
++    const bool title = kazooie::title_on(rdram); // Kazooie's, among the demos
++    if (!logos && !attract && !title) g_bt_pad1_pressed.store(0U, std::memory_order_relaxed);
+     if (boot_skip_enabled() && attract && rd8(rdram, kMapTrigger) == 0U && button_pressed_now()) {
+         const recomp_context saved = *ctx;
+         func_800A9C50(rdram, ctx);   // the attract demo's own Start
+@@ -516,6 +555,9 @@ void on_frame_end(uint8_t* rdram, recomp_context* ctx, uint32_t dl_head, bool ex
+                          std::chrono::duration<double>(now - g_process_start).count(), rd8(rdram, kMapTrigger));
+         }
+     }
++    if (boot_skip_enabled() && title && rd8(rdram, kMapTrigger) == 0U && button_pressed_now()) {
++        kazooie::skip_scene();   // as its own Start
++    }
+     const float dt = g_last_frame.time_since_epoch().count() == 0
+         ? 0.0f
+         : std::fmin(std::chrono::duration<float>(now - g_last_frame).count(), 0.1f);
+@@ -523,7 +565,12 @@ void on_frame_end(uint8_t* rdram, recomp_context* ctx, uint32_t dl_head, bool ex
+ 
+     const bool held = rd32(rdram, kStartHeldFrames) != 0U;
+     if (!held) g_latched = false;
+-    const bool skippable = enabled() && ticker_active(rdram) && skippable_here(rdram) &&
++    // What is on, and so how it is skipped: with a jump to the end of a sequence of
++    // Tooie's or of Kazooie's opening, or by running on to the end of anything else.
++    const bool sequence = ticker_active(rdram) && skippable_here(rdram);
++    const bool opening = !sequence && !title && kazooie::cutscene_map(rdram);
++    const bool other = scene_skip::possible(rdram, ctx) && !sequence && !opening && !title;
++    const bool skippable = enabled() && (sequence || opening || other) &&
+                            rd8(rdram, kMapTrigger) == 0U;
+     bool showing = false;
+     if (held && skippable && !g_latched) {
+@@ -540,7 +587,10 @@ void on_frame_end(uint8_t* rdram, recomp_context* ctx, uint32_t dl_head, bool ex
+         g_progress = static_cast<float>(held_for / kHoldSeconds);
+         showing = true;
+         if (held_for >= kHoldSeconds) {
+-            g_request = true;   // performed by the ticker's next update
++            if (sequence) g_request = true;   // performed by the ticker's next update
++            else if (opening) kazooie::skip_scene();
++            else scene_skip::start(rdram, ctx);
++            scene_skip::ignore_start();
+             g_latched = true;
+             g_holding = false;
+             g_progress = 1.0f;
+@@ -548,11 +598,19 @@ void on_frame_end(uint8_t* rdram, recomp_context* ctx, uint32_t dl_head, bool ex
+     }
+     else if (g_holding) {
+         g_holding = false;
++        if (held) scene_skip::ignore_start();
+         if (env_mode() == 1) {
+             std::fprintf(stderr, "[skip] hold released after %.2f s\n",
+                          std::chrono::duration<double>(now - g_hold_start).count());
+         }
+     }
++    if (scene_skip::running()) {
++        showing = true;
++        g_progress = 1.0f;
++    }
++    if (const float dark = scene_skip::darkness(); dark > 0.0f) {
++        draw_dark(rdram, kRenderBufferState, extended, dark);
++    }
+     // Fades: in over kFadeIn, out over kFadeOut once the hold ends (released,
+     // or the skip made), so the comb never pops.
+     constexpr float kFadeIn = 0.12f, kFadeOut = 0.3f;
+@@ -565,6 +623,8 @@ void on_frame_end(uint8_t* rdram, recomp_context* ctx, uint32_t dl_head, bool ex
+ 
+ } // namespace tooie::cutscene_skip
+ 
++bool tooie::cutscene_skip::hold_enabled() { return enabled(); }
++
+ extern "C" std::atomic<uint32_t>* tooie_hold_skip_flag() { return &tooie::cutscene_skip::g_enabled; }
+ extern "C" std::atomic<uint32_t>* tooie_boot_skip_flag() { return &tooie::cutscene_skip::g_boot_skip; }
+ 
 diff --git a/src/main.cpp b/src/main.cpp
-index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f58d99ec0a 100644
+index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..ca131ca60dec3e04682da4bf77496714b05e132b 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -54,11 +54,13 @@
+@@ -54,11 +54,15 @@
  #include "recompinput/players.h"
  
  #include "librecomp/game.hpp"
 +#include "kazooie_audio.hpp"
++#include "scene_skip.hpp"
  #include "librecomp/mods.hpp"
  #include "librecomp/rsp.hpp"
  
  #include "funcs.h"
  #include "register_overlays.hpp"
 +#include "kazooie_import.hpp"
++#include "kazooie_randomizer/randomizer.hpp"
  #include "rom_decompression.hpp"
  #include "tooie_visibility.hpp"
  #include "tooie_camera_settings.hpp"
-@@ -139,7 +141,7 @@ ultramodern::renderer::WindowHandle create_window(
+@@ -82,7 +86,7 @@
+ #ifdef BT_VERSION
+ const std::string version_string = BT_VERSION;
+ #else
+-const std::string version_string = "1.0.0";
++const std::string version_string = "0.0.75";
+ #endif
+ 
+ SDL_Window* window = nullptr;
+@@ -139,7 +143,7 @@ ultramodern::renderer::WindowHandle create_window(
          }
      }
  
@@ -794,7 +1253,66 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
                                window_x, window_y,
                                1600, 900, flags);
      if (window == nullptr) {
-@@ -302,7 +304,7 @@ void update_debug_coords() {
+@@ -181,6 +185,10 @@ namespace {
+ using CompletionClock = std::chrono::steady_clock;
+ std::atomic<CompletionClock::rep> g_jamjars_message_until{0};
+ std::atomic<uint32_t> g_jamjars_message_id{recompui::ContextId::null().slot_id};
++constexpr const char* kJamjarsMessage = "Jamjars: You've learned all the moves in this area!";
++std::mutex g_message_mutex;
++std::string g_message_words = kJamjarsMessage; // guarded by g_message_mutex
++recompui::Label* g_message_label = nullptr;
+ 
+ std::atomic<uint32_t> g_debug_coords_id{recompui::ContextId::null().slot_id};
+ recompui::Label* g_debug_coords_label = nullptr;
+@@ -206,7 +214,7 @@ void initialize_jamjars_message() {
+     message.set_captures_mouse(false);
+     message.open();
+     auto* label = message.create_element<recompui::Label>(
+-        message.get_root_element(), "Jamjars: You've learned all the moves in this area!", recompui::LabelStyle::Normal);
++        message.get_root_element(), kJamjarsMessage, recompui::LabelStyle::Normal);
+     label->set_position(recompui::Position::Absolute);
+     label->set_left(10.0f, recompui::Unit::Percent);
+     label->set_right(10.0f, recompui::Unit::Percent);
+@@ -216,6 +224,7 @@ void initialize_jamjars_message() {
+     label->set_background_color(recompui::Color{24, 18, 12, 230});
+     label->set_font_size(22.0f);
+     message.close();
++    g_message_label = label;
+     g_jamjars_message_id.store(message.slot_id, std::memory_order_release);
+     if (previous != recompui::ContextId::null()) {
+         previous.open();
+@@ -272,13 +281,29 @@ void update_jamjars_message() {
+     if (g_jamjars_message_id.load(std::memory_order_relaxed) == recompui::ContextId::null().slot_id) {
+         initialize_jamjars_message();
+     }
+-    const recompui::ContextId message{g_jamjars_message_id.load(std::memory_order_acquire)};
++    recompui::ContextId message{g_jamjars_message_id.load(std::memory_order_acquire)};
+     if (message == recompui::ContextId::null()) {
+         return;
+     }
+     const auto until = g_jamjars_message_until.load(std::memory_order_relaxed);
+     const bool visible = until != 0 && CompletionClock::now().time_since_epoch().count() < until;
+     const bool shown = recompui::is_context_shown(message);
++    static std::string words = kJamjarsMessage;
++    std::string wanted;
++    {
++        const std::lock_guard<std::mutex> lock(g_message_mutex);
++        wanted = g_message_words;
++    }
++    if (visible && wanted != words && g_message_label != nullptr) {
++        words = wanted;
++        auto previous = recompui::try_close_current_context();
++        message.open();
++        g_message_label->set_text(words);
++        message.close();
++        if (previous != recompui::ContextId::null()) {
++            previous.open();
++        }
++    }
+     if (visible && !shown) {
+         recompui::show_context(message, "");
+     }
+@@ -302,7 +327,7 @@ void update_debug_coords() {
          if (tooie_get_latest_repro(&s)) {
              char title_buf[256];
              std::snprintf(title_buf, sizeof(title_buf),
@@ -803,7 +1321,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
                            s.map, s.player_x, s.player_y, s.player_z, s.player_yaw,
                            s.cam_x, s.cam_y, s.cam_z, s.cam_yaw, s.cam_pitch, s.cam_fov);
              if (last_title != title_buf) {
-@@ -329,7 +331,7 @@ void update_debug_coords() {
+@@ -329,7 +354,7 @@ void update_debug_coords() {
      }
      else {
          if (!last_title.empty()) {
@@ -812,16 +1330,41 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
              last_title.clear();
          }
          last_hud.clear();
-@@ -532,6 +534,8 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
+@@ -350,11 +375,18 @@ void update_debug_coords() {
+ }
+ }
+ 
+-extern "C" void tooie_show_jamjars_completion() {
++// Words at the top of the screen for a few seconds, instead of any that are there.
++extern "C" void tooie_show_message(const char* words) {
++    {
++        const std::lock_guard<std::mutex> lock(g_message_mutex);
++        g_message_words = words;
++    }
+     const auto until = CompletionClock::now() + std::chrono::seconds(4);
+     g_jamjars_message_until.store(until.time_since_epoch().count(), std::memory_order_relaxed);
+ }
+ 
++extern "C" void tooie_show_jamjars_completion() { tooie_show_message(kJamjarsMessage); }
++
+ void tooie_capture_repro_to_file_and_clipboard() {
+     TooieReproSnapshot s{};
+     if (!tooie_get_latest_repro(&s) || !s.has_player || !s.has_camera) {
+@@ -532,6 +564,13 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
          swap_buffer[i + 1 + duplicated_input_frames * input_channels] =
              audio_data[i + 0] * (0.5f / 32768.0f);
      }
 +    tooie::kazooie::mix_audio(&swap_buffer[duplicated_input_frames * input_channels],
 +                              sample_count / input_channels, sample_rate);
++    if (const float volume = tooie_scene_skip_volume(); volume < 1.0f) {
++        for (size_t i = 0; i < sample_count; i++) {
++            swap_buffer[i + duplicated_input_frames * input_channels] *= volume;
++        }
++    }
  
      if (sample_count <= duplicated_input_frames * input_channels) {
          return;
-@@ -844,6 +848,11 @@ void register_texture_pack_support() {
+@@ -844,6 +883,11 @@ void register_texture_pack_support() {
  
  gpr get_entrypoint_address();
  
@@ -833,7 +1376,7 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
  std::vector<recomp::GameEntry> supported_games = {
      {
          .rom_hash = 0x00F70DE5F2D70EA2ULL,
-@@ -858,6 +867,7 @@ std::vector<recomp::GameEntry> supported_games = {
+@@ -858,6 +902,7 @@ std::vector<recomp::GameEntry> supported_games = {
          .has_compressed_code = true,
          .entrypoint_address = get_entrypoint_address(),
          .entrypoint = recomp_entrypoint,
@@ -841,7 +1384,45 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
      },
  };
  
-@@ -1297,7 +1307,7 @@ int main(int argc, char** argv) {
+@@ -944,6 +989,20 @@ void initialize_config() {
+                 tooie_all_moves_msg_flag()->store(*on ? 1U : 0U, std::memory_order_relaxed);
+             }
+         });
++    // Port option: the seed of the next file begun with the randomizer.
++    general.add_string_option(
++        "kt_randomizer_seed",
++        "Randomizer Seed",
++        "The seed for the next new TOOIE KAZOOIE RANDOMIZER file. The same numbers or words always give "
++        "the same shuffle. Leave it empty for a different one each time. Files already begun keep theirs.",
++        "");
++    general.add_option_change_callback("kt_randomizer_seed",
++        [](recomp::config::ConfigValueVariant cur_value, recomp::config::ConfigValueVariant,
++           recomp::config::OptionChangeContext) {
++            if (const std::string* text = std::get_if<std::string>(&cur_value)) {
++                tooie::kazooie::randomizer::set_wanted_seed(*text);
++            }
++        });
+     general.add_bool_option(
+         "bt_show_debug_coords",
+         "Show Debug Coordinates",
+@@ -1195,11 +1254,12 @@ void initialize_launcher_menu(recompui::LauncherMenu* menu) {
+     game_options->set_width(30.0f, recompui::Unit::Percent);
+ 
+     for (recompui::GameOption* option : game_options->get_options()) {
+-        // BanjoRecomp's menu text: family, size and tracking all come from its
+-        // launcher_animation.cpp (set_font_family("Suplexmentary Comic NC"),
+-        // label set_font_size(56), set_letter_spacing(4)). The plates have an
++        // BanjoRecomp's menu text: size and tracking come from its
++        // launcher_animation.cpp (label set_font_size(56), set_letter_spacing(4)).
++        // Its font, Suplexmentary Comic NC, may not be passed on, so this is the
++        // menu's own Lato (SIL Open Font License). The plates have an
+         // auto height, so they grow to fit rather than clipping the label.
+-        option->set_font_family("Suplexmentary Comic NC");
++        option->set_font_family("LatoLatin");
+         if (recompui::Label* label = option->get_label()) {
+             // Size *and* line box. recompui's typography presets set
+             // `line_height = font_size` as a fixed dp value
+@@ -1297,7 +1357,7 @@ int main(int argc, char** argv) {
      }
      std::fprintf(stderr, "[tooie] step nfd\n"); std::fflush(stderr);
  
@@ -850,6 +1431,18 @@ index b0967909bb67c59ecbe92da3db0fb95e46aa32cf..00e8a91928793864c8c00770766eb4f5
      recompui::programconfig::set_program_id(u8"BanjoTooieRecompiled");
  
      // recompui requires a primary font and the project stylesheet under
+@@ -1316,11 +1376,6 @@ int main(int argc, char** argv) {
+     recompui::register_extra_font("LatoLatin-Bold.ttf");
+     recompui::register_extra_font("LatoLatin-Italic.ttf");
+     recompui::register_extra_font("LatoLatin-BoldItalic.ttf");
+-    // The launcher option font, matching BanjoRecomp's menu text (its
+-    // launcher_animation.cpp sets the same family on every option). An extra
+-    // font takes no family argument -- RmlUi registers it under the name inside
+-    // the TTF, lowercased for matching, which here is "suplexmentary comic nc".
+-    recompui::register_extra_font("Suplexmentary Comic NC.ttf");
+ 
+     std::fprintf(stderr, "[tooie] step programconfig\n"); std::fflush(stderr);
+ 
 diff --git a/src/recomp_api.cpp b/src/recomp_api.cpp
 index ff85e208e846d1781aaf1e6278a8a809049aee71..a05519be08136cc417201092ef5e95daff2790e3 100644
 --- a/src/recomp_api.cpp

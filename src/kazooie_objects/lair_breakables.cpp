@@ -175,6 +175,9 @@ bool breaks(Thing& thing, uint32_t message) {
         return (kind.attacks & kBuster) != 0 && thing.buster_landed(kBusterWord);
     }
     const auto attack = static_cast<uint32_t>(thing.player_attack());
+    if (attack == static_cast<uint32_t>(Attack::BillDrill) && thing.drill_ignored()) {
+        return false;
+    }
     constexpr uint32_t kKnown = kRapOrBarge | kBuster | with(Attack::BeakBomb) |
                                 with(Attack::Claw) | with(Attack::Roll);
     if (attack < 32 && (kKnown >> attack & 1) != 0) {

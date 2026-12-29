@@ -32,7 +32,6 @@ void func_803895B0(s32 arg0) {}
 void func_80389D9C(s32 key_id) {}
 // Freezeezy Peak, Rusty Bucket Bay and Treasure Trove Cove.
 bool func_8038DD14(void) { return mapSpecificFlags_get(FP_SPECIFIC_FLAG_D_UNKNOWN); }
-bool maSlalom_isActive(void) { return FALSE; }
 void maSnowy_decRemaining(void) {}
 void maSnowy_incTotal(void) {}
 void chBoomBoxMinigameCtrl_countDec(void) {}
@@ -43,7 +42,8 @@ void code3040_checkTTCChecksums(void) {}
 void modelRender_setPreDrawCallback(model_render_pre_draw_callback_f f, void *arg) {}
 void modelRender_setPostDrawCallback(model_render_post_draw_callback_f f, void *arg) {}
 void modelRender_func_8033A470(s32 arg0, s32 arg1) {}
-BKModelBin *func_803257B4(ActorMarker *marker) { return NULL; }
+// It returns NULL in Kazooie, but has already told the drawing which model to use.
+BKModelBin *func_803257B4(ActorMarker *marker) { return marker_loadModelBin(marker); }
 void func_802D729C(Actor *actor, f32 arg1) {}
 void func_8025A4C4(s32 arg0, s32 arg1, s32 *arg2) {}
 enum jiggy_e chjiggy_getJiggyId(Actor *this) { return 0; }

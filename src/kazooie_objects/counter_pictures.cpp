@@ -15,6 +15,7 @@
 #include "game_call.hpp"
 #include "pickup_counters.hpp"
 #include "tooie_kazooie.h"
+#include "vile_counters.hpp"
 
 // Follows src/core2/fx/jinjoscore.c, fx/honeycarrierscore.c, code_73640.c,
 // code_74290.c and code_74ED0.c in the Banjo-Kazooie decompilation
@@ -220,7 +221,8 @@ struct Ring {
     float health = 0.0F; // seconds until Banjo gets his
 } g_ring;
 
-uint32_t g_map = 0;
+uint32_t g_room = 0; // Tooie's number of the map
+uint32_t g_map = 0;  // Kazooie's, or 0 in Tooie's own
 float g_time = 0.0F;
 
 uint32_t jinjo_bits(uint32_t map) {
@@ -239,6 +241,21 @@ void reset_ring() {
     g_ring.loaded = false;
 }
 
+// Shows what is held, without a move.
+void settle_ring() {
+    g_ring.slide.hide();
+    g_ring.wanted = static_cast<int>(save().honeycombs() % 6);
+    g_ring.number = static_cast<float>(g_ring.wanted);
+    g_ring.ding = g_ring.health = 0.0F;
+    count_honeycombs();
+    reset_ring();
+}
+
+bool ring_busy() {
+    if (g_faces.empty()) return false; // no pictures, so it never moves
+    return g_ring.slide.state != Slide::Hidden || g_ring.ding > 0.0F || g_ring.health > 0.0F;
+}
+
 void enter_map(uint32_t map) {
     g_map = map;
     g_time = 0.0F;
@@ -250,12 +267,7 @@ void enter_map(uint32_t map) {
         g_jinjos.state[i] = (found >> i & 1) != 0 ? Face::Settling : Face::Missing;
         g_jinjos.frame[i] = 0.0F;
     }
-    g_ring.slide.hide();
-    g_ring.wanted = static_cast<int>(save().honeycombs() % 6);
-    g_ring.number = static_cast<float>(g_ring.wanted);
-    g_ring.ding = g_ring.health = 0.0F;
-    count_honeycombs();
-    reset_ring();
+    settle_ring();
 }
 
 void step_faces(Game& game, bool paused) {
@@ -318,10 +330,11 @@ float exact_turn(float angle) {
     return std::abs(wanted - angle) < 2.0F ? wanted : angle;
 }
 
-void step_ring(Game& game, bool paused) {
+void step_ring(Game& game, uint8_t* rdram, bool paused) {
     Ring& r = g_ring;
     if (r.ding > 0.0F && (r.ding -= kStep) <= 0.0F) play_tune(kDing, 28000);
-    if (r.health > 0.0F && (r.health -= kStep) <= 0.0F) gain_health(game);
+    if (r.health > 0.0F && (r.health -= kStep) <= 0.0F) gain_health(game, rdram);
+    grow_health_row(game, rdram, kStep);
     const auto whole = [&] { return static_cast<int>(r.number + 0.01F); };
     if (r.slide.state == Slide::Shown && whole() != r.wanted) {
         const float missing = static_cast<float>(r.wanted) - r.number;
@@ -368,6 +381,7 @@ void step_ring(Game& game, bool paused) {
             r.wanted = static_cast<int>(save().honeycombs() % 6);
             r.ding = 0.25F;
             r.health = 1.25F;
+            show_health(game); // as it was, to be seen growing
         }
         break;
     default:
@@ -571,17 +585,23 @@ void draw_ring(Commands& out) {
 void update_pictures(uint8_t* rdram, recomp_context* ctx) {
     // There is no map at all while one is loading.
     constexpr uint32_t kCurrentMap = 0x80132DC2;
-    if (MEM_HU(0, static_cast<gpr>(static_cast<int32_t>(kCurrentMap))) == 0) return;
+    const uint32_t room = MEM_HU(0, static_cast<gpr>(static_cast<int32_t>(kCurrentMap)));
+    if (room == 0) return;
     const uint32_t map = current_kazooie_map(rdram);
-    if (map == 0) {
-        count_honeycombs();
-        update_health(rdram);
-        // Tooie's own levels get their counters back at once.
-        return_counters(rdram);
-        g_map = 0;
-        return;
+    if (room != g_room) {
+        g_room = room;
+        enter_map(map);
     }
-    if (map != g_map) enter_map(map);
+    if (map == 0) {
+        // Tooie's own levels get their counters back at once. Only the ring is seen
+        // there, for the honeycombs that moved to Tooie's Spiral Mountain.
+        return_counters(rdram);
+        if (!ring_busy()) {
+            settle_ring();
+            update_health(rdram);
+            return;
+        }
+    }
     update_health(rdram);
     if (g_faces.empty()) return;
     Game game(rdram, ctx);
@@ -590,8 +610,8 @@ void update_pictures(uint8_t* rdram, recomp_context* ctx) {
         MEM_BU(0, static_cast<gpr>(static_cast<int32_t>(kGameMode))) == kPaused;
     while (g_time > kStep - 0.002F) {
         g_time -= kStep;
-        step_faces(game, paused);
-        step_ring(game, paused);
+        if (map != 0) step_faces(game, paused);
+        step_ring(game, rdram, paused);
     }
     const bool faces = g_jinjos.slide.state != Slide::Hidden && g_jinjos.loaded;
     const bool ring = g_ring.slide.state != Slide::Hidden && g_ring.loaded;
@@ -642,4 +662,5 @@ void jiggies_shown() { g_jinjos.jiggies = kWait + 0.5F; }
 // between maps.
 extern "C" void tooie_kz_counters(uint8_t* rdram, recomp_context* ctx) {
     tooie::kazooie::update_pictures(rdram, ctx);
+    tooie::kazooie::draw_vile_counters(rdram, ctx);
 }

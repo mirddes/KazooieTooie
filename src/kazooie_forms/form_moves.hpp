@@ -12,16 +12,24 @@
 namespace tooie::kazooie {
 
 enum class Move : uint32_t {
-    Idle, Walk, Jump, Fall, Hurt, Bounce, Die, Rest, Drone, Bite, Count
+    Idle, Walk, Jump, Fall, Hurt, Bounce, Die, Rest, Drone, Bite,
+    // The walrus's, in Freezeezy Peak's race: sled_moves.hpp.
+    Sled, SledJump, SledFall, SledRest, SledDrone, SledLose,
+    // The crocodile's, with something in its mouth.
+    Chew, Cough, Count
 };
 
 // Tooie's states stop at 0x18F, its groups at 0x15.
 constexpr uint32_t kFirstState = 0x220;
-constexpr uint32_t kStatesPerForm = 0x10;
+constexpr uint32_t kStatesPerForm = 0x18;
+static_assert(static_cast<uint32_t>(Move::Count) <= kStatesPerForm);
 constexpr uint32_t kFirstGroup = 0x40;
 constexpr uint32_t kFormCount = 4;
 
 constexpr uint16_t kBiteAnimation = 0x122; // the crocodile's
+constexpr uint16_t kSledAnimation = 0x19E; // the walrus's
+constexpr float kSledSeconds = 0.8F;
+constexpr uint16_t kCoughAnimation = 0x123;
 
 constexpr uint32_t form_state(uint32_t index, Move move) {
     return kFirstState + index * kStatesPerForm + static_cast<uint32_t>(move);
@@ -95,8 +103,20 @@ struct FormState {
     std::array<GameFunction, 4> functions;
 };
 
+// Banjo's two in the same race. They are no form's, so they come after those.
+constexpr uint32_t kBanjoSledState = kFirstState + kFormCount * kStatesPerForm;
+constexpr uint32_t kBanjoLosesState = kBanjoSledState + 1;
+
+// The walrus while it sits on the sled.
+constexpr bool is_sled_state(uint32_t state) {
+    return state >= form_state(2, Move::Sled) && state <= form_state(2, Move::SledLose);
+}
+
 // The move for a state number, or null if it is not one of ours.
 const FormState* form_state_info(uint32_t state);
+
+// What the crocodile chews on now was the wrong thing.
+void chews_on_wrong_thing();
 
 // From the resources given to start_forms: Tooie's numbers for Kazooie's.
 uint32_t form_asset(uint32_t kazooie_asset);

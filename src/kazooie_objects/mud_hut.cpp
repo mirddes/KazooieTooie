@@ -3,6 +3,8 @@
 #include "../kazooie_actors.hpp"
 #include "../kazooie_models.hpp"
 #include "../kazooie_notes.hpp"
+#include "../kazooie_save.hpp"
+#include "extra_lives.hpp"
 #include "mumbos_mountain.hpp"
 #include "object_ids.hpp"
 #include "object_tools.hpp"
@@ -69,7 +71,9 @@ void give_prize(Thing& hut, uint32_t smashed_before) {
     case 1: spill(hut, mm::kBlueEgg, 1); break; // a nest, for Kazooie's 5
     case 2: spill(hut, mm::kGrublin, 1); break;
     case 3: spill(hut, mm::kGreenJinjo, 1); break;
-    case 4: hut.spawn(kExtraLifeId, beside(hut, 0, 1)); break;
+    case 4:
+        if (!save().life_found(kHutLife)) hut.spawn(kExtraLifeId, beside(hut, 0, 1));
+        break;
     case 5: {
         Vec at = hut.position();
         at.y += kJiggyHeight;

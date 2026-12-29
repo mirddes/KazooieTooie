@@ -544,7 +544,9 @@ std::vector<uint8_t> write_layout(const std::vector<Record>& records,
         for (const Prop& prop : props) out.insert(out.end(), prop.begin(), prop.end());
     }
     put(out, 0x01, 1);
-    // Plain white, and Kazooie's lights where it has any.
+    // Everything in its own colours, and Kazooie's lights where it has any. Kazooie has
+    // no light from the sky that makes the far side of a character darker, so all of
+    // it is even here (block 5) and the sun (block 9) adds nothing.
     put(out, 0x04, 1);
     const size_t count = std::min<size_t>(lights.size() / kLightSize, 0xFF);
     if (count != 0) {
@@ -552,16 +554,16 @@ std::vector<uint8_t> write_layout(const std::vector<Record>& records,
         put(out, static_cast<uint32_t>(count), 1);
         out.insert(out.end(), lights.begin(), lights.begin() + count * kLightSize);
     }
-    for (const uint32_t block : {0x05, 0x06}) {
+    for (const uint32_t block : {0x05u, 0x06u}) {
         put(out, block, 1);
         put(out, 0x04, 1);
-        for (int i = 0; i < 3; i++) put(out, block == 0x05 ? 0 : 0xFF, 4);
+        for (int i = 0; i < 3; i++) put(out, 0xFF, 4);
     }
     put(out, 0x09, 1);
     put(out, 0x02, 1);
     for (const uint32_t value : {0u, 0x3F800000u, 0u}) put(out, value, 4);
     put(out, 0x04, 1);
-    for (int i = 0; i < 3; i++) put(out, 0xFF, 4);
+    for (int i = 0; i < 3; i++) put(out, 0, 4);
     put(out, 0x00, 1); // end of lighting
     put(out, 0x0500, 2);
     while (out.size() % 16 != 0) out.push_back(0);

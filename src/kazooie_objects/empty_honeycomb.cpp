@@ -25,6 +25,9 @@ constexpr int kHoneycombTune = 0x17; // Kazooie's enum comusic_e
 constexpr uint32_t kCentre = 0x80103DFC;
 constexpr uint32_t kTwinkle = 0x80088AA8;
 
+constexpr float kUntilWords = 2.0F;       // seconds
+constexpr uint32_t kWords = 0xB;          // Kazooie's file progress flag
+
 uint32_t g_next = 0; // the number of one that something hid
 
 void init(uint8_t* rdram, recomp_context* ctx) {
@@ -69,6 +72,14 @@ void update(uint8_t* rdram, recomp_context* ctx) {
     }
 }
 
+// In every kind of file, unlike say_first_time: these are Kazooie's honeycombs, and
+// Tooie's own say other things.
+void say_words(uint8_t* rdram, recomp_context* ctx) {
+    Game game(rdram, ctx);
+    // The original drops them if something else is being said. Here they wait.
+    say_once(game, rdram, kWords, kTalkQueue);
+}
+
 void on_message(uint8_t* rdram, recomp_context* ctx) {
     const gpr actor = ctx->r4;
     const auto message = static_cast<uint32_t>(ctx->r5);
@@ -81,7 +92,8 @@ void on_message(uint8_t* rdram, recomp_context* ctx) {
             sparkle(game, actor + actor::kPosition, kSparkleHoneycomb);
             remove_actor(game, actor);
             show_found(game, rdram, Found::Honeycomb);
-            say_first_time(game, rdram, 0xB);
+            static const GameFunction words(say_words);
+            game.call_later(kUntilWords, words.address());
         }
     }
     ctx->r2 = message == kTouched;

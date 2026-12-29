@@ -94,6 +94,7 @@ static ActorMarker *s_markers; // KZ_ACTORS, then the player's and an egg's
 static ActorProp *s_props;
 static s32 s_hitbox;
 static bool s_drawing;
+static int s_alpha = -1; // what the drawing code asked for, for the next model
 static u32 s_attach;    // Tooie's marker for the next object, if it has one
 static bool s_foreign;  // the next object is one that isn't ported here
 static Actor *s_now;    // whose code runs
@@ -111,6 +112,7 @@ static s32 slot_of(Actor *actor) { return actor - suBaddieActorArray->data; }
 static u32 tooie_marker(ActorMarker *marker) {
     return s_slots[marker->actrArrayIdx].tooie;
 }
+u32 kz_tooie_marker(ActorMarker *marker) { return tooie_marker(marker); }
 
 s32 kz_free_slot(void) {
     s32 i;
@@ -362,6 +364,15 @@ static const u16 s_first_animations[][2] = {
     {ACTOR_381_PORTRAIT_CHOMPA, 0x23E},
     {ACTOR_380_SCARAB_BEETLE, 0x23A},
     {ACTOR_30F_WHIPCRACK, ASSET_22A_ANIM_WHIPCRACK_IDLE},
+    {ACTOR_2A0_EAGLE_EGG, 0x187},
+    {ACTOR_2A1_EEYRIE_BABY, 0x191},
+    {ACTOR_2A3_EEYRIE_ADULT, ASSET_199_ANIM_EEYRIE_ADULT_UNK},
+    {ACTOR_30E_CUTSCENE_ADULT_EYRIE, ASSET_21D_ANIM_ADULT_EYRIE_UNK},
+    {ACTOR_30C_SNORE_Z, ASSET_21C_ANIM_SNORE_Z},
+    {ACTOR_139_YUMBLIE, ASSET_127_ANIM_YUMBLIE_IDLE},
+    {ACTOR_13A_MR_VILE, ASSET_E1_ANIM_BSCROC_IDLE},
+    {0x3E8, ASSET_12A_ANIM_GRUMBLIE_IDLE}, // the two of vile_shim.c
+    {0x3E9, ASSET_127_ANIM_YUMBLIE_IDLE},
     // The cutscenes' actors: what their path starts first.
     {0x8E, 0x15F}, {0x8F, 0x7F}, {0x92, 0x93}, {0x93, 0x8F},
     {0x94, 0x15E}, {0x9B, 0x10}, {0x9C, 0x91}, {0x9D, 0x10},
@@ -517,6 +528,7 @@ int kz_attach(uint32_t id, uint32_t marker, const float position[3], int yaw,
     actor->actorTypeSpecificField = radius;
     actor->scale = scale;
     if (path_number > 0) kz_follow_path(actor, at, path_number);
+    kz_guest_made(actor);
     if (has_failed(actor->actor_info)) make_still(slot_of(actor));
     return slot_of(actor) + 1;
 }
@@ -563,6 +575,10 @@ void kz_new_map(void) {
     kz_hazards_new_map();
     kz_cutscene_new_map();
     kz_teacher_new_map();
+    kz_eyrie_new_map();
+    kz_race_new_map();
+    kz_vile_new_map();
+    kz_guests_new_map();
 }
 
 // --- a frame --------------------------------------------------------------------
@@ -673,6 +689,8 @@ void kz_step(void) {
     kz_sand_steam_step();
     kz_cutscene_step();
     kz_teacher_step();
+    kz_race_step();
+    kz_vile_step();
     if (!kz_try(run_queue, NULL)) timedFuncQueue_init();
     for (i = suBaddieActorArray->cnt - 1; i >= 0; i--) {
         actor = &suBaddieActorArray->data[i];
@@ -680,7 +698,9 @@ void kz_step(void) {
         if (s_slots[i].still) continue;
         s_now = actor;
         if (s_slots[i].ours) {
+            const f32 before[3] = {actor->position[0], actor->position[1], actor->position[2]};
             guarded(update_one, actor);
+            kz_guest_stays_up(actor, before);
         } else if (!actor->is_bundle || kz_bundle_is_still(actor)) {
             actor->despawn_flag = TRUE; // from here on it is only Tooie's
         } else {
@@ -753,6 +773,12 @@ static void show(s32 slot) {
         object.new_animation = s_slots[slot].last_animation != object.animation ||
                                animation->reset;
         animation->reset = FALSE;
+    } else {
+        // Its script hasn't started one yet, and Kazooie shows it standing still.
+        // Tooie would play its first one over and over: the lair's door in the opening
+        // opened and shut every second until its time came.
+        object.animation = first_animation(actor->actor_info);
+        object.new_animation = s_slots[slot].last_animation != object.animation;
     }
     s_slots[slot].last_animation = object.animation;
     kt_show(s_slots[slot].tooie, &object);
@@ -761,6 +787,7 @@ static void show(s32 slot) {
 void kz_show_all(void) {
     s32 i;
     if (!s_started) return;
+    kz_eyrie_frame();
     for (i = 0; i < suBaddieActorArray->cnt; i++) {
         if (!s_slots[i].used || s_slots[i].dropped) continue;
         if (s_slots[i].ours) {
@@ -784,7 +811,14 @@ bool func_802C9C14(Actor *actor);
 // From __baMarker_resolveCollision of core2/ba/marker.c and func_80326894 of
 // core2/code_9E370.c.
 static ActorMarker *s_other;
-static void touch_one(void *it) { func_8033D410(s_other, ((Actor *)it)->marker); }
+static void touch_one(void *it) {
+    ActorMarker *marker = ((Actor *)it)->marker;
+    if (func_8033D410(s_other, marker) || s_other != PLAYER_MARKER) return;
+    // The sleds are not in that table. Kazooie then takes it for a plain touch.
+    if (marker->id == MARKER_3B_SCARF_SLED || marker->id == MARKER_3C_RACE_SLED) {
+        marker_callCollisionFunc(marker, s_other, MARKER_COLLISION_FUNC_0);
+    }
+}
 
 int kz_takes_eggs(uint32_t marker) {
     enum { EGG_FIRING = 7 }; // its place in the table's rows
@@ -885,7 +919,12 @@ BKModelBin *marker_loadModelBin(ActorMarker *marker) {
     return assetcache_get(marker->modelId);
 }
 
-void modelRender_setAlpha(s32 alpha) { CALL(0x800DF410, I(alpha)); }
+// For another model than its own the call is enough. For its own, Tooie sets the
+// object's alpha again, so that one has to change.
+void modelRender_setAlpha(s32 alpha) {
+    if (s_drawing) s_alpha = MIN(MAX(alpha, 0), 0xFF);
+    CALL(0x800DF410, I(alpha));
+}
 void modelRender_setAppendageVisibility(s32 part, s32 shown) {
     if (s_drawing) CALL(0x800DF744, I(part), I(shown));
 }
@@ -909,10 +948,11 @@ BKModelBin *modelRender_draw(Gfx **gfx, Mtx **mtx, f32 position[3], f32 rotation
     if (!s_drawing || id == 0) return NULL;
     if (rotation == NULL) rotation = no_turn;
     if (s_now != NULL && s_now->marker->modelId == id) {
-        kt_draw_self(position, rotation, scale);
+        kt_draw_self(position, rotation, scale, s_alpha);
     } else {
         kt_draw_model(id, position, rotation, scale);
     }
+    s_alpha = -1;
     return model;
 }
 
@@ -924,7 +964,8 @@ Actor *actor_draw(ActorMarker *marker, Gfx **gfx, Mtx **mtx, Vtx **vtx) {
     rotation[1] = actor->yaw;
     rotation[2] = actor->roll;
     if (actor->unk130 != NULL) actor->unk130(actor);
-    if (s_drawing) kt_draw_self(actor->position, rotation, actor->scale);
+    if (s_drawing) kt_draw_self(actor->position, rotation, actor->scale, s_alpha);
+    s_alpha = -1;
     return actor;
 }
 // Tooie sets up the depth itself.
@@ -950,7 +991,7 @@ static void draw_one(void *it) {
         rotation[0] = 0.0f;
         rotation[1] = ((Actor *)it)->yaw;
         rotation[2] = 0.0f;
-        kt_draw_self(((Actor *)it)->position, rotation, ((Actor *)it)->scale);
+        kt_draw_self(((Actor *)it)->position, rotation, ((Actor *)it)->scale, -1);
         return;
     }
     if (marker->drawFunc != NULL) marker->drawFunc(marker, &gfx, &mtx, &vtx);
@@ -964,6 +1005,7 @@ void kz_draw(int number) {
     if (actor->despawn_flag) return;
     s_now = actor;
     s_drawing = TRUE;
+    s_alpha = -1;
     guarded(draw_one, actor);
     s_drawing = FALSE;
     s_now = NULL;
@@ -1129,8 +1171,23 @@ enum bswatergroup_e player_getWaterState(void) {
 bool player_isSwimming(void) { return kt_player_in_water(); }
 bool player_isDead(void) { return kt_player_health() <= 0; }
 bool player_isInFirstPersonView(void) { return FALSE; }
+// Tooie's numbers for the talon trot, with or without shoes.
+static bool kz_trots(s32 state) {
+    static const u8 trots[] = {0x08, 0x14, 0x15, 0x16, 0x17, 0x45, 0x71,
+                               0x79, 0x7B, 0x95, 0x9A, 0x9C};
+    s32 i;
+    if (player_getTransformation() != TRANSFORM_1_BANJO) return FALSE;
+    for (i = 0; i < ARRLEN(trots); i++) {
+        if (trots[i] == state) return TRUE;
+    }
+    return FALSE;
+}
 enum bsgroup_e player_movementGroup(void) {
     s32 state = kt_player_state();
+    if (kz_race_map() && kt_ride() == KT_RIDE_WALRUS) return BSGROUP_C_WALRUS_SLED;
+    if (kz_race_map() && kz_trots(state)) {
+        return kt_player_shoes() == 3 ? BSGROUP_6_TURBO_TALON_TRAINERS : BSGROUP_8_TROT;
+    }
     return state >= BS_1A_WONDERWING_ENTER && state <= BS_1E_WONDERWING_EXIT
                ? BSGROUP_3_WONDERWING
                : BSGROUP_0_NONE;
@@ -1155,7 +1212,9 @@ bool func_8028F55C(s32 arg0, ActorMarker *marker) {
 bool func_8028F428(s32 arg0, ActorMarker *marker) { return func_8028F55C(arg0, marker); }
 bool player_checkHazardInterrupt(s32 arg0) { return TRUE; }
 void player_setClimbParams(f32 bottom[3], f32 top[3], f32 radius, u32 arg3) {}
-void player_stateTimer_set(enum state_timer_e timer, f32 value) {}
+void player_stateTimer_set(enum state_timer_e timer, f32 value) {
+    if (kz_race_map()) kt_player_timer(timer, value);
+}
 void item_dec(enum item_e item) {}
 bool maCastle_hasBanjoKazooieCodeBeenEntered(void) { return FALSE; }
 
@@ -1222,7 +1281,9 @@ bool gcdialog_showDialog(s32 text, s32 mask, f32 *at, ActorMarker *marker,
     s_talks[s_talk].caller = marker;
     s_talks[s_talk].after = callback;
     s_talks[s_talk].during = other;
-    return kt_say(text, mask, at, marker != NULL ? tooie_marker(marker) : 0, s_talk);
+    if (kt_say(text, mask, at, marker != NULL ? tooie_marker(marker) : 0, s_talk)) return TRUE;
+    kz_race_refused(text, mask, at, marker, callback, other);
+    return FALSE;
 }
 int gcdialog_hasCurrentTextId(void) { return kt_text_shown() >= 0; }
 enum asset_e gcdialog_getCurrentTextId(void) { return kt_text_shown(); }
@@ -1301,7 +1362,9 @@ bool comusic_isTrackQueued(enum comusic_e track) { return kt_tune_playing(track)
 void comusic_8025AB44(enum comusic_e track, s32 volume, s32 step) {
     kt_fade_tune(track, volume, step);
 }
-void func_8025A58C(s32 volume, s32 step) {} // the room's music, quieter
+void func_8025A58C(s32 volume, s32 step) { // the room's music, quieter
+    if (kz_race_map()) kt_room_volume(volume, step);
+}
 void func_8025AE50(s32 arg0, f32 time) {}
 void midichannel_incOrDecCounter(bool more) {}
 

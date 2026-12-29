@@ -3,11 +3,13 @@
 #include <cstdlib>
 
 #include "kazooie_actors.hpp"
+#include "kazooie_objects/caterpillars.hpp"
 #include "kazooie_objects/cove_buildings.hpp"
 #include "kazooie_objects/cove_water.hpp"
 #include "kazooie_objects/flames.hpp"
 #include "kazooie_objects/drips.hpp"
 #include "kazooie_objects/mumbos_mountain.hpp"
+#include "kazooie_objects/peak_buildings.hpp"
 #include "kazooie_objects/switches.hpp"
 #include "kazooie_objects/treasure_cove.hpp"
 #include "kazooie_save.hpp"
@@ -26,7 +28,6 @@ bool has_jiggy(uint32_t number) { return save().flag(kJiggyFlags + number); }
 } // namespace mm
 
 void start_mumbos_mountain() {
-    register_bigbutt();
     register_chimpy();
     register_conga();
     // Tooie's walking enemies need a marked area in the map to walk in, and
@@ -45,11 +46,13 @@ void start_mumbos_mountain() {
     register_witch_switch(0x20B, 0x1C); // Rusty Bucket Bay
     register_witch_switch(0x237, 0x46); // Click Clock Wood
     register_cove_buildings();
+    register_peak_buildings();
     register_leaky();
     register_blubber();
     register_treasure_hunt();
     register_flames();
     register_drips();
+    register_caterpillars();
 
     // Tooie has these. The climbable poles take their size from the radius of
     // the layout record, so it has to be copied with them.

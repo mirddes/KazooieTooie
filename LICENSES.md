@@ -8,6 +8,7 @@
 | `src/kazooie_enemies/decomp/` | copied from the [Banjo-Kazooie decompilation](https://github.com/n64decomp/banjo-kazooie), with small changes | CC0-1.0 ([text](licenses/CC0-1.0.txt)) |
 | `patches/banjo-tooie-recompiled.patch` | changes to [Banjo-Tooie: Recompiled](https://github.com/Vidanox/BanjoTooieRecompiled); its unchanged lines are from there | GPL-3.0 |
 | `patches/lib/rt64.patch` | changes to [RT64](https://github.com/rt64/rt64); its unchanged lines are from there | MIT, as RT64 |
+| `src/kazooie_randomizer/tables.cpp` | worked out from the [Banjo-Tooie world for Archipelago](https://github.com/jjjj12212/Archipelago-BanjoTooie) by g0goTBC, Austin and jjjj12212, and from the Banjo-Kazooie decompilation | MIT (text in the file), CC0-1.0 |
 | `docs/logo.png`, `docs/badge.png`, `assets/icon.ico` | this project's fan logos, lettered in the style of Rare's original logos | see below |
 
 The logos only imitate that style for a fan project. The GPL doesn't cover any rights that
@@ -27,7 +28,7 @@ decompilation shares this limit.
 | [N64ModernRuntime](https://github.com/N64Recomp/N64ModernRuntime) | GPL-3.0 |
 | [N64Recomp](https://github.com/N64Recomp/N64Recomp) | MIT |
 | [RT64](https://github.com/rt64/rt64) | MIT |
-| [RecompFrontend](https://github.com/N64Recomp/RecompFrontend) | no licence file in the version used here; GPL-3.0 was added in October 2026 |
+| [RecompFrontend](https://github.com/N64Recomp/RecompFrontend) | GPL-3.0, added by its authors in October 2026 directly on top of the version used here, with no other change |
 | [SDL2](https://github.com/libsdl-org/SDL) (on Windows) | zlib |
 
 ### What Banjo-Tooie: Recompiled took from others
@@ -39,7 +40,7 @@ decompilation shares this limit.
 | [PromptFont](https://shinmera.com/projects/promptfont) by Yukari "Shinmera" Hafner, with parts by Severin Meyer | button icons | SIL Open Font License 1.1 |
 | [Lato](https://www.latofonts.com/) by Łukasz Dziedzic | font | SIL Open Font License 1.1 |
 | [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google | font | SIL Open Font License 1.1 |
-| Suplexmentary Comic NC by NipCen (Jayvee D. Enaguas) | menu font | "All rights reserved" |
+| Suplexmentary Comic NC by NipCen (Jayvee D. Enaguas) | menu font, not used by KazooieTooie | "All rights reserved" |
 
 ### Libraries that come with those projects
 
@@ -54,9 +55,10 @@ Not all of them end up in the finished program. Some are only used on one system
 | RT64, with terms of their own | [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) (as [binaries](https://github.com/rt64/dxc-bin)), [Intel XeSS](https://github.com/intel/xess), utf8conv by Giovanni Dicanio, and plugin headers from [Mupen64Plus](https://github.com/mupen64plus/mupen64plus-core) (GPL-2.0) and Project64 |
 | plume and re-spirv | [D3D12 Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator) (MIT), [SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT), [volk](https://github.com/zeux/volk) (MIT), [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (MIT), [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) (Apache-2.0 or MIT) |
 
-Before you share a **finished program** rather than this source, know that:
-- it contains `RecompiledFuncs/`, which Banjo-Tooie: Recompiled generated from the game and publishes itself;
-- the version of RecompFrontend used here has no licence, so nothing says that you may pass it on. Later versions are GPL-3.0;
-- the menu font `Suplexmentary Comic NC.ttf` is marked "All rights reserved".
+### The finished program
 
-Publishing only the source, as here, avoids all three.
+The Windows download holds the program, `SDL2.dll`, `dxcompiler.dll`, `dxil.dll`, the fonts and
+menu pictures, and the licence texts of what is compiled in. Know that:
+- the whole is under GPL-3.0. Its source is this repository at the tag of that release, with what `build.py` downloads;
+- it contains `RecompiledFuncs/`, which Banjo-Tooie: Recompiled generated from the game and publishes itself, in its source and its downloads. The GPL can't cover rights that the game's owners have in that;
+- the menu font `Suplexmentary Comic NC.ttf` may not be passed on, so the menu uses Lato and the download leaves that file out. If you share a program you built, take it out of `assets/`.

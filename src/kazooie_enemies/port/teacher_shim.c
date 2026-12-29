@@ -19,12 +19,13 @@ static u32 ask(u32 address, u32 a, u32 b) {
 // --- the moves ----------------------------------------------------------------------
 
 bool player_isAbilityUnlocked(enum ability_e move) {
-    return (s32)move >= 0 && ask(TOOIE_MOVE_KNOWN, move, 0) != 0;
+    return (s32)move >= 0 && ask(TOOIE_MOVE_KNOWN, kt_lesson(move), 0) != 0;
 }
 void player_unlockAbility(enum ability_e move) {
-    if ((s32)move >= 0) ask(TOOIE_TEACH_MOVE, move, TRUE);
+    if ((s32)move >= 0 && !kt_lesson_used(move)) ask(TOOIE_TEACH_MOVE, move, TRUE);
 }
 bool ability_hasUsed(enum ability_used_e move) {
+    if (!kt_begun_in_kazooie()) return TRUE; // Tooie's player has done it all before
     return (kt_used_moves() >> move & 1) != 0;
 }
 void ability_setUsed(enum ability_used_e move) {
@@ -37,7 +38,7 @@ void comusic_playTrack(enum comusic_e track) { kt_tune(track, -1); }
 static void used_for_the_first_time(enum ability_used_e move) {
     s32 text = 0;
     bool ding = TRUE;
-    const bool mountain = gsworld_getMap() == MAP_1_SM_SPIRAL_MOUNTAIN;
+    const bool mountain = gsworld_getMap() == MAP_1_SM_SPIRAL_MOUNTAIN || kz_guests_here();
 
     if (ability_hasUsed(move)) return;
     switch (move) {
@@ -81,6 +82,22 @@ static void used_for_the_first_time(enum ability_used_e move) {
 
 // Kazooie's code for each move says when it is used. The player here is Tooie's,
 // whose states have Kazooie's numbers for everything Kazooie had.
+// In Tooie's mountain the lesson in jumping is given again to someone who knows how.
+static void see_jumps(void) {
+    static s32 before = -1;
+    const s32 state = kt_player_state();
+
+    if (state == before) return;
+    before = state;
+    if (state == BS_5_JUMP) {
+        mapSpecificFlags_set(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED, TRUE);
+    } else if (state == BS_10_BFLAP) {
+        mapSpecificFlags_set(SM_SPECIFIC_FLAG_9_ABILITY_FEATHERY_UNLOCKED, TRUE);
+    } else if (state == BS_12_BFLIP) {
+        mapSpecificFlags_set(SM_SPECIFIC_FLAG_A_ABILITY_FLIP_UNLOCKED, TRUE);
+    }
+}
+
 static void see_moves(void) {
     static const struct {
         u8 state;
@@ -112,6 +129,9 @@ static void see_moves(void) {
     before = state;
     for (i = 0; i < sizeof(moves) / sizeof(moves[0]); i++) {
         if (moves[i].state != state) continue;
+        // Tooie's Spiral Mountain only has the lessons of Kazooie's.
+        if (kz_guests_here() && moves[i].move >= ABILITY_USED_6_SLIDE &&
+            moves[i].move <= ABILITY_USED_9_SHOCK) continue;
         if (moves[i].needs >= 0 && !player_isAbilityUnlocked(moves[i].needs)) continue;
         used_for_the_first_time(moves[i].move);
     }
@@ -131,6 +151,13 @@ void func_8028F94C(s32 arg0, f32 at[3]) { // listens to someone
     kt_face_player(at);
 }
 void func_8028F918(s32 arg0) {
+    // Only the race relies on being held by this. Elsewhere it has always let go.
+    if (arg0 != 0 && kz_race_map()) {
+        if (!s_held) kt_hold_player(TRUE);
+        s_held = TRUE;
+        s_silent = 0;
+        return;
+    }
     if (s_held) kt_hold_player(FALSE);
     s_held = FALSE;
 }
@@ -181,6 +208,39 @@ void controller_copyFaceButtons(s32 controller, s32 counts[6]) {
     for (i = 0; i < 6; i++) counts[i] = s_buttons[i];
 }
 
+// Whoever hurries through the words by pressing buttons would answer the question at
+// their end without having seen it. So an answer only counts once both buttons have
+// been left alone for a moment. The question's own clock doesn't wait for that: it is
+// put again after 5 seconds, as in Kazooie.
+#define LEFT_ALONE_FOR 24 // steps, 0.8 of a second
+static s32 s_left_alone;
+static bool s_may_answer; // they had been, up to this step
+#define WAITS_FOR 15 // steps
+static s32 s_since_asked = WAITS_FOR; // since he last looked for an answer
+
+static void see_answer(void) { // after s_buttons
+    if (s_since_asked < WAITS_FOR) s_since_asked++;
+    s_may_answer = s_left_alone >= LEFT_ALONE_FOR;
+    if (s_buttons[FACE_BUTTON(BUTTON_A)] != 0 || s_buttons[FACE_BUTTON(BUTTON_B)] != 0) {
+        s_left_alone = 0;
+    } else {
+        s_left_alone++;
+    }
+}
+int kz_question_waits(void) { return s_since_asked < WAITS_FOR; }
+void kz_question_put(void) {
+    s_since_asked = 0;
+    s_left_alone = 0;
+    s_may_answer = FALSE;
+}
+s32 kz_answer(void) { // 1 for A, 0 for B, -1 for none
+    s_since_asked = WAITS_FOR;
+    if (s_may_answer && s_buttons[FACE_BUTTON(BUTTON_A)] == 1) return 1;
+    if (s_may_answer && s_buttons[FACE_BUTTON(BUTTON_B)] == 1) return 0;
+    s_since_asked = 0;
+    return -1;
+}
+
 // --- what he gives --------------------------------------------------------------------
 
 s32 item_getCount(enum item_e item) {
@@ -214,16 +274,24 @@ void func_8034DEB4(Struct6Ds *mesh, f32 height) {
 
 // --- each map and each step ---------------------------------------------------------------
 
+static bool s_bottles_dead;
+bool kz_bottles_dead(void) { return s_bottles_dead; }
+
 void kz_teacher_new_map(void) {
     s_held = FALSE; // the player's hold ends with the map
     s_still = -1;
     memset(s_buttons, 0, sizeof(s_buttons));
+    s_since_asked = WAITS_FOR;
 }
 
 void kz_teacher_step(void) {
     s32 i;
     for (i = 0; i < 6; i++) s_buttons[i] = kt_button_held(i) ? s_buttons[i] + 1 : 0;
+    see_answer();
     see_moves();
+    if (kz_guests_here()) see_jumps();
+    kz_guests_step();
+    s_bottles_dead = kt_bottles_dead() != 0;
     if (!s_held) return;
     s_silent = kt_text_shown() >= 0 ? 0 : s_silent + 1;
     if (s_silent < GIVE_UP_AFTER) return;

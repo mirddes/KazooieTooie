@@ -23,6 +23,18 @@ int chmole_learnedAllLevelAbilities(enum level_e level);
 int chmole_learnedAllSpiralMountainAbilities(void);
 void codeF0_breakAbilitiesIfChecksumsFail(void);
 void controller_copyFaceButtons(s32 controller, s32 counts[6]);
+void kz_question_put(void);
+bool kz_guests_here(void); // these five: guests.c
+bool kz_hill_shared(s32 lesson);
+s32 kz_hill_talks(s32 lesson);
+void kz_hill_talked(s32 lesson);
+void kz_hill_seen(s32 lesson, bool busy);
+bool kz_bottles_dead(void); // teacher_shim.c
+void kz_trace_scene(void);
+void kz_conductor_new_map(void);
+void kz_conductor_step(void);
+bool kz_beat_of_last_scene(s32 marker);
+s32 kz_answer(void);
 void func_8028E668(f32 middle[3], f32 radius, f32 below, f32 above);
 bool func_8028EFC8(void);
 bool func_8028F45C(s32 arg0, f32 from[3]);
@@ -559,5 +571,6 @@ void viewport_getLookVector(f32 arg0[3]);
 void viewport_getPosition_vec3f(f32 arg0[3]);
 bool volatileFlag_get(enum volatile_flags_e index);
 #include "cutscenes.h"
+#include "race_prototypes.h"
 
 #endif

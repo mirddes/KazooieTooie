@@ -7,6 +7,7 @@
 #include "../kazooie_audio.hpp"
 #include "../kazooie_models.hpp"
 #include "../kazooie_notes.hpp"
+#include "../kazooie_randomizer/randomizer.hpp"
 #include "../kazooie_save.hpp"
 #include "collectables.hpp"
 #include "game_call.hpp"
@@ -104,7 +105,8 @@ bool is_last(uint8_t* rdram, uint32_t colour) {
 
 bool world_jiggy_taken(uint8_t* rdram) {
     const uint32_t level = level_of_map(current_kazooie_map(rdram));
-    return world_of_level(level) >= 0 &&
+    // A randomized world gives its Jiggy while some of its places still hold something.
+    return world_of_level(level) >= 0 && !randomizer::shuffled().on() &&
            save().flag(kJiggyFlags + jinjo_jiggy(level));
 }
 

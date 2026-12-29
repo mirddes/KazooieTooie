@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdio>
 #include <utility>
 
@@ -22,7 +23,23 @@ constexpr uint32_t kNeverUpgraded = 2;
 constexpr uint32_t kCurrentForm = 0x8008FD48;
 constexpr uint32_t kLoadSprite = 0x800D674C; // (asset)
 constexpr uint32_t kPlaySound = 0x800C3E88;
+constexpr uint32_t kShowHealth = 0x800A1294; // (0)
 constexpr int kGuhHuh = 0x3EA; // enum sfx_e
+
+// The row on the screen is in a bar, whose length is set only as it opens.
+constexpr uint32_t kHealthCounter = 0xCF;
+constexpr uint32_t kHealthRecord = 0x8011B064; // func_800D21D0(0xCF)
+constexpr uint32_t kCounterSlot = 0x800D21F0;  // (counter, kind), or -1
+constexpr uint32_t kSlots = 0x80123880;
+constexpr uint32_t kSlotSize = 0x1C;
+constexpr uint32_t kSlotBar = 0x18;
+constexpr uint32_t kSetBarLength = 0x8008A5D0; // (bar, length)
+constexpr int kBarOpen = 0x66;
+constexpr int kBarState = 0x0; // offsets in the bar
+constexpr int kBarLength = 0x8;
+constexpr int kBarScale = 0xC;
+constexpr float kGrowTime = 0.5F; // for one honeycomb
+constexpr float kGrowLimit = 5.0F;
 
 constexpr uint32_t kMostUpgrades = 3;
 constexpr uint32_t kDoubleHealth = kProgressFlags + 0xB9;
@@ -38,6 +55,7 @@ Upgrades g_counted;
 Upgrades g_applied;
 bool g_new_game = false; // Tooie has just filled everyone's health
 bool g_fill = false;
+float g_growing = 0.0F; // seconds left to show the row with its new honeycomb
 bool g_red_sprite = false;
 uint32_t g_red = 0; // how many of the honeycombs being drawn are red
 
@@ -128,10 +146,44 @@ void count_honeycombs() {
     g_counted.honeycombs = std::min(save().honeycombs() / 6, kMostUpgrades);
 }
 
-void gain_health(Game& game) {
+void gain_health(Game& game, uint8_t* rdram) {
     count_honeycombs();
     g_fill = true;
+    update_health(rdram);
     game.call(kPlaySound, kazooie_sound(kGuhHuh));
+    g_growing = kGrowLimit;
+}
+
+void show_health(Game& game) { game.call(kShowHealth, 0); }
+
+void grow_health_row(Game& game, uint8_t* rdram, float seconds) {
+    if (g_growing <= 0.0F) return;
+    g_growing -= seconds;
+    // Again each time: the game may refuse while another counter is in the way.
+    game.call(kShowHealth, 0);
+    game.call(kCounterSlot, kHealthCounter,
+              MEM_BU(0, static_cast<gpr>(static_cast<int32_t>(kHealthRecord))));
+    const int32_t slot = static_cast<int32_t>(game.result());
+    if (slot < 0) return;
+    const gpr bar = MEM_W(kSlotBar, static_cast<gpr>(static_cast<int32_t>(
+                                        kSlots + static_cast<uint32_t>(slot) * kSlotSize)));
+    if (bar == 0 || MEM_BU(kBarState, bar) != kBarOpen) return;
+    // As sccustom_banjo_entrypoint_2 has it.
+    game.call(kCurrentForm);
+    uint32_t form = static_cast<uint32_t>(game.result());
+    if (form == 9) form = 1; // as func_800D4E7C does
+    if (form >= kForms) return;
+    int total = MEM_BU(2, entry(form));
+    if (g_applied.doubled && form != kNeverUpgraded) total /= 2;
+    const float scale = std::bit_cast<float>(static_cast<int32_t>(MEM_W(kBarScale, bar)));
+    const int wanted = static_cast<int>(static_cast<float>((total - 1) * 20 + 40) * scale);
+    const int length = MEM_H(kBarLength, bar);
+    if (length >= wanted) {
+        g_growing = 0.0F;
+        return;
+    }
+    const int more = std::max(static_cast<int>(20.0F * scale * seconds / kGrowTime + 0.5F), 1);
+    game.call(kSetBarLength, bar, std::min(length + more, wanted));
 }
 
 int most_health(uint8_t* rdram) { return MEM_BU(2, entry(kBanjoForm)); }

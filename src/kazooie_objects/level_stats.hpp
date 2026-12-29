@@ -32,6 +32,7 @@ struct LevelStats {
     Tally tokens;
     Tally notes;
     Tally jinjos;
+    Tally lives; // extra ones
     uint32_t seconds = 0;
 
     LevelStats& operator+=(const LevelStats& other);

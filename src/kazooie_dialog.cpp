@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <utility>
 
@@ -11,6 +12,8 @@
 #include "kazooie_import.hpp"
 #include "kazooie_models.hpp"
 #include "kazooie_save.hpp"
+#include "kazooie_scenes.hpp"
+#include "kazooie_start.hpp"
 #include "kazooie_text.hpp"
 #include "librecomp/addresses.hpp"
 #include "tooie_kazooie_dialog.h"
@@ -36,9 +39,22 @@ constexpr uint32_t kLoadedTextNumber = 0x80127604; // -1 for none
 gpr address(uint32_t at) { return static_cast<gpr>(static_cast<int32_t>(at)); }
 
 std::unordered_map<uint32_t, std::vector<uint8_t>> g_texts;
-size_t g_longest = 0;
+constexpr size_t kLongestOwnText = 512;
+size_t g_longest = kLongestOwnText;
 std::array<uint16_t, kPortraitCount> g_pictures{}; // Tooie assets, 0 for none
 std::array<std::vector<Voice>, kPortraitCount> g_voices;
+
+// The portraits that menu_portrait was asked for, from kMenuPortraits up.
+constexpr uint32_t kMenuPortraits = 0xF0; // Tooie's own end long before
+constexpr size_t kMostMenuPortraits = 0x100 - kMenuPortraits;
+std::vector<uint32_t> g_menu_portraits;
+
+constexpr uint32_t kBottles = 0xF;         // Kazooie's portrait
+constexpr uint32_t kGhostOfBottles = 0x9E; // Tooie's
+std::set<uint32_t> g_ghost_texts; // the ones that his ghost was last asked to say
+bool g_ghost_talks = false;       // in the text loaded last
+constexpr uint32_t kTooieFlag = 0x800DA298; // (flag)
+constexpr uint32_t kBottlesRevived = 0x3B;
 
 bool has_picture(uint32_t index) { return g_pictures[index] != 0; }
 
@@ -156,10 +172,43 @@ bool start_conversation(Game& game, uint8_t* rdram, const Conversation& talk) {
     std::vector<Waiting> before = g_waiting;
     if (g_waiting.size() == kMostWaiting) g_waiting.erase(g_waiting.begin());
     g_waiting.push_back(waiting);
+    const std::set<uint32_t> ghost_texts_before = g_ghost_texts;
+    if (talk.ghost_of_bottles) {
+        g_ghost_texts.insert(talk.text);
+    } else {
+        g_ghost_texts.erase(talk.text);
+    }
     game.call(kShow, kTextBase + talk.text, talk.mask, talk.look_at, marker);
     if (game.result() != 0) return true;
     g_waiting = std::move(before);
+    g_ghost_texts = ghost_texts_before;
     return false;
+}
+
+// From Tooie's opening until Tooie brings him back to life. Kazooie's cutscenes show him
+// as he was then, so there he lives.
+bool bottles_is_dead(uint8_t* rdram, recomp_context* ctx) {
+    if (!tooie_has_opened() || cutscene_map(rdram)) return false;
+    Game game(rdram, ctx);
+    game.call(kTooieFlag, kBottlesRevived);
+    return game.result() == 0;
+}
+
+void set_own_text(uint32_t text, uint8_t tooie_portrait,
+                  const std::vector<std::string>& boxes) {
+    // As Tooie's own: how many entries, then each one's command, size and words. The
+    // second list is for the box at the top of the screen, which stays shut.
+    constexpr uint8_t kPortrait = 3;
+    constexpr uint8_t kClose = 5;
+    std::vector<uint8_t> out{static_cast<uint8_t>(boxes.size() + 1)};
+    for (const std::string& words : boxes) {
+        out.insert(out.end(), {kPortrait, tooie_portrait,
+                               static_cast<uint8_t>(words.size() + 1)});
+        out.insert(out.end(), words.begin(), words.end());
+        out.push_back(0);
+    }
+    out.insert(out.end(), {kClose, 1, 0, 1, kClose, 1, 0});
+    if (out.size() <= kLongestOwnText) g_texts[text] = std::move(out);
 }
 
 bool talking(Game& game) {
@@ -184,6 +233,16 @@ bool say_once(Game& game, uint8_t* rdram, uint32_t flag, uint32_t mask) {
 bool say_once_this_session(Game& game, uint8_t* rdram, uint32_t flag,
                            uint32_t mask) {
     return say_for_flag(game, rdram, flag, mask, kSessionTexts, kVolatileFlags);
+}
+
+uint8_t menu_portrait(uint32_t kazooie_portrait) {
+    if (kazooie_portrait >= kPortraitCount || !has_picture(kazooie_portrait)) return 0;
+    auto at = std::ranges::find(g_menu_portraits, kazooie_portrait);
+    if (at == g_menu_portraits.end()) {
+        if (g_menu_portraits.size() == kMostMenuPortraits) return 0;
+        at = g_menu_portraits.insert(at, kazooie_portrait);
+    }
+    return static_cast<uint8_t>(kMenuPortraits + (at - g_menu_portraits.begin()));
 }
 
 void set_portrait_voices(uint32_t index, std::vector<Voice> voices) {
@@ -218,6 +277,8 @@ extern "C" int tooie_kz_text_load(uint8_t* rdram, recomp_context* ctx) {
     const auto number = static_cast<uint32_t>(ctx->r4);
     const auto text = g_texts.find(number - kTextBase);
     if (text == g_texts.end()) return 0;
+    g_ghost_talks =
+        g_ghost_texts.contains(number - kTextBase) || bottles_is_dead(rdram, ctx);
     // Tooie has one text loaded at a time.
     static gpr buffer = 0;
     if (buffer == 0) {
@@ -244,13 +305,58 @@ extern "C" int tooie_kz_text_free(uint8_t* rdram, recomp_context*) {
     return 1;
 }
 
+// Tooie's own function plays one of a character's sounds. It has just found the
+// character's line in its table: a u16 picture, two offsets, where the sounds are and
+// how many. This gives it one that is made like those.
+extern "C" void tooie_kz_portrait_says(uint8_t* rdram, recomp_context* ctx) {
+    const uint32_t index = static_cast<uint32_t>(ctx->r4) - kPortraitBase;
+    if (index >= kPortraitCount || g_voices[index].empty()) return;
+    constexpr uint32_t kSounds = 0xC; // the size of a line
+    constexpr uint32_t kSound = 8; // a s16 sound, a s16 volume and the pitch
+    static std::array<gpr, kPortraitCount> lines{};
+    gpr& line = lines[index];
+    const std::vector<Voice>& voices = g_voices[index];
+    if (line == 0) {
+        const auto* const at = static_cast<uint8_t*>(
+            recomp::alloc(rdram, kSounds + voices.size() * kSound));
+        if (at == nullptr) { // the table's first character has its place
+            ctx->r16 = ADD32(ctx->r16, -(static_cast<int32_t>(ctx->r4) * 0xC));
+            return;
+        }
+        line = address(static_cast<uint32_t>(at - rdram) + 0x80000000U);
+        MEM_W(0, line) = 0;
+        MEM_W(4, line) = static_cast<int32_t>(line + kSounds);
+        MEM_W(8, line) = 0;
+        MEM_B(8, line) = static_cast<int8_t>(voices.size());
+        for (size_t i = 0; i < voices.size(); i++) {
+            const gpr sound = line + kSounds + i * kSound;
+            MEM_H(0, sound) = static_cast<int16_t>(voices[i].sound);
+            MEM_H(2, sound) = voices[i].volume;
+            write_float(rdram, sound + 4, voices[i].pitch);
+        }
+    }
+    ctx->r16 = line;
+}
+
 extern "C" int tooie_kz_portrait(uint8_t* rdram, recomp_context* ctx,
                                  int which) {
+    const uint32_t in_menu = static_cast<uint32_t>(ctx->r4) - kMenuPortraits;
+    if (in_menu < g_menu_portraits.size()) {
+        ctx->r4 = kPortraitBase + g_menu_portraits[in_menu];
+    }
     const uint32_t index = static_cast<uint32_t>(ctx->r4) - kPortraitBase;
     if (index >= kPortraitCount) return 0;
+    if (index == kBottles && g_ghost_talks) {
+        ctx->r4 = kGhostOfBottles; // and Tooie answers
+        return 0;
+    }
     const Portrait& info = portrait(index);
     const std::vector<Voice>& voices = g_voices[index];
     switch (which) {
+    case 0: // to say one of them now; see tooie_kz_portrait_says
+        if (voices.empty()) break;
+        ctx->r4 = kPortraitBase + index;
+        return 0;
     case 1: // its picture
     case 5: // its picture, 0 if there is none
         ctx->r2 = g_pictures[index];

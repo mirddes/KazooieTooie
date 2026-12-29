@@ -33,6 +33,8 @@ public:
     bool chance(float odds);      // true that part of the time, from 0 to 1
     float random(float low, float high);
     float seconds();              // since the last game frame
+    // Has the game call `function` with `argument` after that long.
+    void call_later(float seconds, uint32_t function, gpr argument = 0);
 
     void player_position(gpr out); // the current player's; three floats
 

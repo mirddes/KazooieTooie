@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdio>
 #include <optional>
 #include <string_view>
 
 #include "kazooie_import.hpp"
 #include "kazooie_objects/game_call.hpp"
+#include "kazooie_randomizer/randomizer.hpp"
+#include "kazooie_scenes.hpp"
 #include "librecomp/addresses.hpp"
 #include "tooie_kazooie_start.h"
 
@@ -18,6 +21,9 @@ extern "C" {
 void func_800C6E38(uint8_t* rdram, recomp_context* ctx);
 void func_800C70B0(uint8_t* rdram, recomp_context* ctx);
 void func_800DAC78(uint8_t* rdram, recomp_context* ctx);
+void func_80100094(uint8_t* rdram, recomp_context* ctx);
+void func_80106790(uint8_t* rdram, recomp_context* ctx);
+void _gcnewoption_entrypoint_40(uint8_t* rdram, recomp_context* ctx);
 void _glsavegame_entrypoint_2(uint8_t* rdram, recomp_context* ctx);
 void _glsavegame_entrypoint_4(uint8_t* rdram, recomp_context* ctx);
 void func_80800478_chgameselect(uint8_t* rdram, recomp_context* ctx);
@@ -52,6 +58,7 @@ constexpr uint8_t kFirstScene = 0x85; // of the opening: kazooie_scenes.cpp
 // false opens a new file straight in Spiral Mountain, without the opening.
 constexpr bool kShowOpening = true;
 constexpr uint8_t kLobby = 0x69;
+constexpr uint8_t kHouse = 0x8C; // Banjo's, in Kazooie's Spiral Mountain
 constexpr uint16_t kTooiesOpening = 0xA1; // its first scene; the last leaves the house
 constexpr uint16_t kFromHouse = 0x12;    // entrances of Spiral Mountain
 constexpr uint16_t kFromLair = 0x13;
@@ -59,6 +66,10 @@ constexpr uint16_t kFromMountain = 0x12; // entrance of the lobby
 
 constexpr uint32_t kEnteredLair = 0xBD; // Kazooie's file progress flags
 constexpr uint32_t kGruntyBeaten = 0xFC;
+// Ours, after the last of Kazooie's: the lair has been seen, and Tooie opens when
+// the player next goes into the house. Files from builds in which it opened at the
+// lair don't have it, so for them it has opened.
+constexpr uint32_t kOpensAtHouse = 0x127;
 
 constexpr uint32_t kKazooieMoves = 20;
 constexpr uint32_t kFirstMoveFlag = 0xED;
@@ -71,20 +82,27 @@ constexpr uint32_t kOpeningMoves = 1 << 0x0 | 1 << 0x3 | 1 << 0x4 | 1 << 0x5 |
 
 // Numbers that no table of the game's strings has.
 constexpr int32_t kFirstWords = 0x60;
-constexpr std::array<std::string_view, 5> kWords = {
-    "KAZOOIE TOOIE LOCKED PROGRESSION",
+constexpr std::array<std::string_view, 6> kWords = {
+    "KAZOOIE TOOIE LINEAR PROGRESSION",
+    "KAZOOIE TOOIE OPEN KAZOOIE MOVES",
+    "KAZOOIE TOOIE OPEN TOOIE MOVES",
     "TOOIE KAZOOIE BACKTRACKING",
-    "KAZOOIE TOOIE KAZOOIE MOVES",
-    "KAZOOIE TOOIE   TOOIE MOVES",
+    "TOOIE KAZOOIE RANDOMIZER",
     "WHERE DO YOU WANT TO START?",
 };
-constexpr std::array<StartKind, 4> kKinds = {
-    StartKind::Kazooie, StartKind::Tooie, StartKind::KazooieOpen,
-    StartKind::KazooieOpenMoves};
+// In the order of the lines, which is not that of the numbers kept with a file.
+constexpr std::array<StartKind, 5> kKinds = {
+    StartKind::Kazooie, StartKind::KazooieOpen, StartKind::KazooieOpenMoves,
+    StartKind::Tooie, StartKind::Randomizer};
 // Tooie's own pictures beside the lines: Kazooie for the starts in Kazooie and
 // Banjo for Tooie.
-constexpr std::array<uint32_t, 4> kFaces = {0xD, 0xC, 0xD, 0xD};
-constexpr uint32_t kTooieLine = 1;
+constexpr std::array<uint32_t, 5> kFaces = {0xD, 0xD, 0xD, 0xC, 0xC};
+constexpr uint32_t kTooieLine = 3;
+// The game puts the lines 0x20 apart, which leaves room for four above the words at
+// the bottom.
+constexpr uint32_t kLineLeft = 0x41;
+constexpr uint32_t kLineTop = 0x22;
+constexpr uint32_t kLineHeight = 0x1A;
 constexpr uint32_t kLongestWords = 40;
 
 bool g_allowed = false;
@@ -93,6 +111,7 @@ bool g_picked = false;
 // For the file being begun. The game clears a file's progress more than once on
 // the way in, so this is put into it each time.
 StartKind g_new_kind = StartKind::Tooie;
+uint64_t g_seed = 0; // of a new randomized file
 
 gpr address(uint32_t vram) { return static_cast<int32_t>(vram); }
 
@@ -141,6 +160,14 @@ gpr words(uint8_t* rdram, uint32_t line) {
     return at;
 }
 
+// As func_80802E38_chgameselect does last, but closer together.
+void place_lines(uint8_t* rdram, const recomp_context& now, gpr list) {
+    const gpr record = call(rdram, now, func_80106790, list);
+    const gpr lines = call(rdram, now, func_80100094, record, 0);
+    call(rdram, now, _gcnewoption_entrypoint_40, lines, kLineLeft, kLineTop, kLineHeight,
+         std::bit_cast<int32_t>(0.8F), std::bit_cast<int32_t>(1.0F));
+}
+
 struct Room {
     uint32_t map;
     uint32_t entrance;
@@ -149,9 +176,11 @@ struct Room {
 // Where the file just picked opens, when not in one of Tooie's opening scenes.
 std::optional<Room> g_room;
 
-bool entered_lair(const Progress& progress) {
-    return (progress.flags[kEnteredLair / 8] >> (kEnteredLair % 8) & 1) != 0;
+bool has_flag(const Progress& progress, uint32_t flag) {
+    return (progress.flags[flag / 8] >> (flag % 8) & 1) != 0;
 }
+
+bool entered_lair(const Progress& progress) { return has_flag(progress, kEnteredLair); }
 
 // Where Kazooie puts a player who opens a used file (src/core2/ch/gameSelect.c).
 Room continue_room(uint8_t* rdram, const recomp_context& now, gpr block,
@@ -166,21 +195,25 @@ Room continue_room(uint8_t* rdram, const recomp_context& now, gpr block,
     return {tooie_map(kSpiralMountain), kFromHouse};
 }
 
-bool tooie_opens_at_lair(StartKind kind) {
+bool tooie_opens_early(StartKind kind) {
     return kind == StartKind::KazooieOpen || kind == StartKind::KazooieOpenMoves;
 }
 
 // Spiral Mountain is Kazooie's, with a living Bottles, until Kazooie is finished
-// or, when Tooie is open from the start, until the player goes into the lair.
-// From then on, and in a file begun in Tooie, it is Tooie's.
-bool on_kazooies_mountain() {
-    switch (save().start_kind()) {
-    case StartKind::Kazooie: return !save().flag(kProgressFlags + kGruntyBeaten);
+// or, when Tooie is open from the start, until the player has been in the lair and
+// then goes into Banjo's house. From then on, and in a file begun in Tooie, it is
+// Tooie's.
+bool on_kazooies_mountain(const Progress& progress) {
+    switch (progress.start_kind()) {
+    case StartKind::Kazooie: return !has_flag(progress, kGruntyBeaten);
     case StartKind::KazooieOpen:
-    case StartKind::KazooieOpenMoves: return !save().flag(kProgressFlags + kEnteredLair);
+    case StartKind::KazooieOpenMoves:
+        return !entered_lair(progress) || has_flag(progress, kOpensAtHouse);
     default: return false;
     }
 }
+
+bool on_kazooies_mountain() { return on_kazooies_mountain(save().progress()); }
 
 // Tooie's dead Bottles only explains moves, and may be left alone, so what he
 // cannot give comes with his death.
@@ -199,6 +232,8 @@ void open_tooie(uint8_t* rdram, const recomp_context& now) {
 void allow_starts() { g_allowed = true; }
 
 StartKind start_kind() { return save().start_kind(); }
+
+bool tooie_has_opened() { return !on_kazooies_mountain(); }
 
 } // namespace tooie::kazooie
 
@@ -235,6 +270,7 @@ extern "C" int tooie_kz_start_menu(uint8_t* rdram, recomp_context* ctx) {
     // Any of the game's string tables will do: all the words asked for are ours.
     constexpr gpr kStrings = 0x18DE;
     call(rdram, now, func_80802E38_chgameselect, list, kStrings, kTooieLine, 0);
+    place_lines(rdram, now, list);
     call(rdram, now, func_808026C8_chgameselect, MEM_W(kTextBox, record),
          kFirstWords + kKinds.size());
     ctx->r2 = -1;
@@ -248,6 +284,7 @@ extern "C" int tooie_kz_start_picked(uint8_t* rdram, recomp_context* ctx) {
     g_menu_open = false;
     g_picked = true;
     g_new_kind = kKinds[line];
+    if (g_new_kind == StartKind::Randomizer) g_seed = randomizer::new_seed();
     std::fprintf(stderr, "[kazooie] new file %c starts: %s\n",
                  'A' + static_cast<int>(chosen_file(rdram, ctx->r4)),
                  kWords[line].data());
@@ -269,12 +306,18 @@ extern "C" void tooie_kz_start_room(uint8_t* rdram, recomp_context* ctx) {
     if (file_used(rdram, *ctx, file)) {
         const gpr block = call(rdram, *ctx, _glsavegame_entrypoint_4, file);
         const Progress progress = progress_in(save_block(rdram, block));
-        if (progress.start_kind() == StartKind::Tooie) return;
+        if (progress.start_kind() == StartKind::Tooie ||
+            progress.start_kind() == StartKind::Randomizer) {
+            return;
+        }
         // Once Tooie is open its own rule holds.
-        if (tooie_opens_at_lair(progress.start_kind()) && entered_lair(progress)) return;
+        if (tooie_opens_early(progress.start_kind()) && !on_kazooies_mountain(progress)) {
+            return;
+        }
         room = continue_room(rdram, *ctx, block, progress);
-    } else if (g_new_kind == StartKind::Tooie) {
-        return;
+    } else if (!kShowOpening &&
+               (g_new_kind == StartKind::Tooie || g_new_kind == StartKind::Randomizer)) {
+        return; // to Tooie's opening
     }
     g_room = room;
 }
@@ -284,6 +327,16 @@ extern "C" void tooie_kz_open_room(uint8_t*, recomp_context* ctx) {
     ctx->r4 = g_room->map;
     ctx->r5 = g_room->entrance;
     g_room.reset();
+}
+
+extern "C" void tooie_kz_file_jiggies(uint8_t* rdram, recomp_context* ctx) {
+    if (!save().enabled()) return;
+    const gpr block = MEM_W(0x1C, ctx->r29);
+    uint32_t found = 0;
+    for (const uint8_t byte : progress_in(save_block(rdram, block)).jiggies) {
+        found += std::popcount(byte);
+    }
+    ctx->r2 = ADD32(ctx->r2, found);
 }
 
 extern "C" int tooie_kz_start_words(uint8_t* rdram, recomp_context* ctx) {
@@ -308,17 +361,28 @@ extern "C" void tooie_kz_starting_moves(uint8_t* rdram, recomp_context* ctx) {
     for (uint32_t move = 0; move < kKazooieMoves; move++) {
         call(rdram, *ctx, func_800C70B0, move, 0);
     }
+    if (g_new_kind == StartKind::Randomizer) randomizer::shuffled().begin(g_seed);
 }
 
 extern "C" void tooie_kz_leave_room(uint8_t* rdram, recomp_context* ctx) {
     if (!g_allowed) return;
     const auto to = static_cast<uint32_t>(ctx->r4);
     const uint32_t from = MEM_HU(0, address(kCurrentMap));
-    if (to == tooie_map(kLobby) && from == tooie_map(kSpiralMountain)) {
-        const bool mountain_changes =
-            tooie_opens_at_lair(save().start_kind()) && on_kazooies_mountain();
-        save().set_flag(kProgressFlags + kEnteredLair, true);
-        if (mountain_changes) {
+    if (to == tooie_map(kSpiralMountain) && save().begun_in_tooie() && cutscene_map(rdram)) {
+        // Kazooie's opening is over, or skipped, and Tooie's comes straight after it.
+        ctx->r4 = kTooiesOpening;
+        ctx->r5 = 0;
+        return;
+    }
+    if (from == tooie_map(kSpiralMountain)) {
+        if (to == tooie_map(kLobby)) {
+            if (tooie_opens_early(save().start_kind()) && on_kazooies_mountain()) {
+                save().set_flag(kProgressFlags + kOpensAtHouse, true);
+            }
+            save().set_flag(kProgressFlags + kEnteredLair, true);
+        } else if (to == tooie_map(kHouse) &&
+                   save().flag(kProgressFlags + kOpensAtHouse)) {
+            save().set_flag(kProgressFlags + kOpensAtHouse, false);
             open_tooie(rdram, *ctx);
             ctx->r4 = kTooiesOpening;
             ctx->r5 = 0;
@@ -335,4 +399,5 @@ extern "C" void tooie_kz_leave_room(uint8_t* rdram, recomp_context* ctx) {
         ctx->r4 = kTooieSpiralMountain;
         ctx->r5 = entrance == kFromLair ? kTooieLairDoor : kTooieHouse;
     }
+    if (randomizer::shuffled().on()) randomizer::redirect(from, ctx->r4, ctx->r5);
 }

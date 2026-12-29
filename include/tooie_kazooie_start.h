@@ -24,6 +24,10 @@ void tooie_kz_start_room(uint8_t* rdram, recomp_context* ctx);
 // Then puts that room (a0, entrance a1) in place of Tooie's.
 void tooie_kz_open_room(uint8_t* rdram, recomp_context* ctx);
 
+// The file select has counted the Jiggies of a used file (in r2, its save block at
+// 0x1C(sp)). Adds Kazooie's.
+void tooie_kz_file_jiggies(uint8_t* rdram, recomp_context* ctx);
+
 // At the entry of gldbstring_1, which finds a line (a1) of a table of strings.
 int tooie_kz_start_words(uint8_t* rdram, recomp_context* ctx);
 

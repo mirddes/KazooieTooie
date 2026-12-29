@@ -36,6 +36,8 @@ void stop_tune(int track); // at once
 // far it moves in one of Kazooie's frames (1/30 s). Like func_8025ABB8.
 void fade_tune(int track, int volume, int step);
 bool tune_playing(int track);
+// The speed of such a tune. Like func_8025AEA0.
+void tune_tempo(int track, int microseconds_per_beat);
 
 // Replaces the room's music until the map changes or room_music(-1). Like
 // func_8025A1A8. Used for bosses and minigames.
@@ -45,6 +47,8 @@ void room_music(int track);
 void room_channels(int mask, float seconds);
 // Fades the room's music and tunes down, and back with full = true.
 void quiet_music(bool quiet, int step = 4000);
+// Only the room's own music: -1 for its usual volume. Like func_8025A58C.
+void room_volume(int volume, int step);
 // The speed of the room's music in beats a minute, such as for a timer.
 void room_tempo(float beats_per_minute);
 // Whether the room's music has passed a marker (0x6A-0x77) since last asked.

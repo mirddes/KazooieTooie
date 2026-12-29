@@ -170,8 +170,10 @@ public:
     Vec player_position();
     bool player_within(float radius);
     float yaw_to_player();
-    // In the middle of a beak buster, or of Tooie's bill drill.
+    // In the middle of a beak buster, or of Tooie's bill drill unless this object
+    // ignores it (drill_rules.hpp).
     bool player_busts();
+    bool drill_ignored() const;
     // Call this in every update, with a word of the object's own. Then kStoodOn
     // is a beak buster's landing if buster_landed says so.
     void watch_for_buster(uint32_t word);
@@ -222,6 +224,7 @@ public:
     gpr actor_of(gpr marker);
 
 private:
+    int32_t player_movement(); // Tooie's number, or 0
     gpr put(uint32_t slot, const Vec& value); // three floats for a call
     void refresh();
 

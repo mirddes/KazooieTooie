@@ -40,6 +40,21 @@ void __chJumpTutorial_textCallback(ActorMarker *caller, enum asset_e text_id, s3
     timed_exitStaticCamera(0.0f);
 }
 
+// port: someone who knows all three moves may do any of them at any time
+static bool __chJumpTutorial_expects(Actor *this, s32 reminder) {
+    return !kz_guests_here() || this->sm_4070.dialog_id == reminder;
+}
+
+// port: a function of its own
+static void __chJumpTutorial_begin(Actor *this) {
+    __chJumpTutorial_setStaticCameraToNode4(this);
+    player_unlockAbility(ABILITY_A_HOLD_A_JUMP_HIGHER);
+
+    gcdialog_showDialog(ASSET_DF6_DIALOG_BOTTLES_HIGH_JUMP_LEARN, 0xe, this->unk1C, this->marker, __chJumpTutorial_textCallback, NULL);
+    this->sm_4070.dialog_id = ASSET_E1A_DIALOG_BOTTLES_UNKNOWN;
+    mapSpecificFlags_set(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED, FALSE);
+}
+
 void chJumpTutorial_setState(Actor *this, s32 state) {
     switch (state) {
         case JUMP_TUTORIAL_STATE_2_TEACHING://L8038A50C
@@ -47,19 +62,17 @@ void chJumpTutorial_setState(Actor *this, s32 state) {
             player_getPosition(this->velocity);
             func_8028F918(0);
 
-            if (player_isAbilityUnlocked(ABILITY_7_FEATHERY_FLAP)) {
+            if (kz_guests_here()) { // port: all of it, to someone who knows it
+                __chJumpTutorial_begin(this);
+            }
+            else if (player_isAbilityUnlocked(ABILITY_7_FEATHERY_FLAP)) {
                 mapSpecificFlags_set(SM_SPECIFIC_FLAG_9_ABILITY_FEATHERY_UNLOCKED, TRUE);
             }
             else if (player_isAbilityUnlocked(ABILITY_A_HOLD_A_JUMP_HIGHER)) {//L8038A540
                 mapSpecificFlags_set(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED, TRUE);
             }
             else {//L8038A560
-                __chJumpTutorial_setStaticCameraToNode4(this);
-                player_unlockAbility(ABILITY_A_HOLD_A_JUMP_HIGHER);
-
-                gcdialog_showDialog(ASSET_DF6_DIALOG_BOTTLES_HIGH_JUMP_LEARN, 0xe, this->unk1C, this->marker, __chJumpTutorial_textCallback, NULL);
-                this->sm_4070.dialog_id = ASSET_E1A_DIALOG_BOTTLES_UNKNOWN;
-                mapSpecificFlags_set(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED, FALSE);
+                __chJumpTutorial_begin(this);
             }
             break;
 
@@ -99,7 +112,7 @@ void chJumpTutorial_update(Actor *this) {
 
     switch (this->state) {
         case JUMP_TUTORIAL_STATE_1_IDLE://L8038A688
-            if (fileProgressFlag_get(FILEPROG_DB_SKIPPED_TUTORIAL)) {
+            if (!kz_guests_here() /* port */ && fileProgressFlag_get(FILEPROG_DB_SKIPPED_TUTORIAL)) {
                 marker_despawn(this->marker);
             }
             else if (mapSpecificFlags_get(SM_SPECIFIC_FLAG_E)) {
@@ -109,25 +122,27 @@ void chJumpTutorial_update(Actor *this) {
 
         case JUMP_TUTORIAL_STATE_2_TEACHING://L8038A6C8
             if (!gcdialog_hasCurrentTextId()) {
-                if (mapSpecificFlags_get(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED)) {
+                if (__chJumpTutorial_expects(this, ASSET_E1A_DIALOG_BOTTLES_UNKNOWN) && mapSpecificFlags_get(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED)) {
                     __chJumpTutorial_setStaticCameraToNode4(this);
                     player_unlockAbility(ABILITY_7_FEATHERY_FLAP);
+                    if (kz_guests_here()) mapSpecificFlags_set(SM_SPECIFIC_FLAG_9_ABILITY_FEATHERY_UNLOCKED, FALSE); // port
 
                     gcdialog_showDialog(ASSET_DF7_DIALOG_BOTTLES_FEATHERY_FLAP_LEARN, 0xa, this->unk1C, this->marker, __chJumpTutorial_textCallback, NULL);
                     this->sm_4070.dialog_id = ASSET_E1B_DIALOG_BOTTLES_UNKNOWN;
                     mapSpecificFlags_set(SM_SPECIFIC_FLAG_8_ABILITY_HOLD_A_JUMP_HIGHER_UNLOCKED, FALSE);
                 }//L8038A730
 
-                if (mapSpecificFlags_get(SM_SPECIFIC_FLAG_9_ABILITY_FEATHERY_UNLOCKED)) {
+                if (__chJumpTutorial_expects(this, ASSET_E1B_DIALOG_BOTTLES_UNKNOWN) && mapSpecificFlags_get(SM_SPECIFIC_FLAG_9_ABILITY_FEATHERY_UNLOCKED)) {
                     __chJumpTutorial_setStaticCameraToNode4(this);
                     player_unlockAbility(ABILITY_8_FLAP_FLIP);
+                    if (kz_guests_here()) mapSpecificFlags_set(SM_SPECIFIC_FLAG_A_ABILITY_FLIP_UNLOCKED, FALSE); // port
 
                     gcdialog_showDialog(ASSET_DF8_DIALOG_BOTTLES_FLAP_FLIP_LEARN, 0xa, this->unk1C, this->marker, __chJumpTutorial_textCallback, NULL);
                     this->sm_4070.dialog_id = ASSET_E1C_DIALOG_BOTTLES_UNKNOWN;
                     mapSpecificFlags_set(SM_SPECIFIC_FLAG_9_ABILITY_FEATHERY_UNLOCKED, FALSE);
                 }//L8038A794
 
-                if (mapSpecificFlags_get(SM_SPECIFIC_FLAG_A_ABILITY_FLIP_UNLOCKED)) {
+                if (__chJumpTutorial_expects(this, ASSET_E1C_DIALOG_BOTTLES_UNKNOWN) && mapSpecificFlags_get(SM_SPECIFIC_FLAG_A_ABILITY_FLIP_UNLOCKED)) {
                     __chJumpTutorial_setStaticCameraToNode4(this);
                     func_8028F94C(2, this->unk1C);
 

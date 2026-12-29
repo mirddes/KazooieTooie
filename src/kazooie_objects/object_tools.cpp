@@ -10,6 +10,7 @@
 #include "../kazooie_actors.hpp"
 #include "../kazooie_dialog.hpp"
 #include "../kazooie_save.hpp"
+#include "drill_rules.hpp"
 #include "tooie_recomp.h"
 
 namespace tooie::kazooie {
@@ -260,19 +261,30 @@ void Thing::play_forwards(bool forwards) {
     game_.call(kAnimationDirection, game_.result(), forwards ? 1 : 0);
 }
 
-bool Thing::player_busts() {
+int32_t Thing::player_movement() {
     uint8_t* const rdram = rdram_;
     const gpr player_state =
         MEM_W(0, static_cast<int32_t>(kPlayerStates + this->player() * 4));
-    if (player_state == 0) return false;
+    if (player_state == 0) return 0;
     game_.call(kMovementState, player_state);
-    const int32_t movement = game_.result();
-    return movement == kBeakBusterState || movement == kBillDrillState;
+    return game_.result();
+}
+
+bool Thing::player_busts() {
+    const int32_t movement = player_movement();
+    return movement == kBeakBusterState ||
+           (movement == kBillDrillState && !drill_ignored());
+}
+
+bool Thing::drill_ignored() const {
+    return ignores_drill(actor_id(rdram_, actor_) - kActorBase);
 }
 
 void Thing::watch_for_buster(uint32_t word) {
+    // A drill starts as a beak buster, so what is left of that doesn't count either.
+    const bool drills = player_movement() == kBillDrillState && drill_ignored();
     const float left = player_busts() ? kLandsWithin : number(word) - frames();
-    set_number(word, std::max(left, 0.0F));
+    set_number(word, drills ? 0.0F : std::max(left, 0.0F));
 }
 
 bool Thing::buster_lands(uint32_t height_word, uint32_t falling_word) {
@@ -284,7 +296,9 @@ bool Thing::buster_lands(uint32_t height_word, uint32_t falling_word) {
         return false;
     }
     if (fell > kFallsBy) {
-        set_word(falling_word, 1);
+        // Not a fall from before it, which ends as the player stops in the air to
+        // start one. That looked like a landing.
+        if (player_attack() != Attack::None) set_word(falling_word, 1);
         return false;
     }
     const bool lands = word(falling_word) != 0;

@@ -2,13 +2,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstdio>
-#include <string>
-
-#include "../kazooie_import.hpp"
-#include "../kazooie_notes.hpp"
-#include "kazooie_sprite.hpp"
+#include <iterator>
 
 namespace tooie::kazooie {
 namespace {
@@ -19,108 +14,78 @@ constexpr float kShownFor = 1.0F;         // seconds, as for Tooie's nests
 struct Kind {
     uint32_t item;   // Tooie's; these and the moves are from the table in chnests
     uint32_t move;   // 0 for none
-    uint16_t asset;
-    std::array<float, 3> colour;
+    uint16_t tooie;  // Tooie's own sprite of the egg
+    uint16_t asset;  // where our copy of it is kept
 };
 constexpr std::array kKinds = {
-    Kind{0x40, 0, 0, {}},
-    Kind{0x41, 0x2C, 0x1B43, {1.0F, 0.2F, 0.1F}},   // fire
-    Kind{0x43, 0x2D, 0x1B44, {0.3F, 0.85F, 0.2F}},  // grenade
-    Kind{0x42, 0x2F, 0x1B45, {0.6F, 1.0F, 1.0F}},   // ice
-    Kind{0x44, 0x2E, 0x1B46, {1.0F, 0.8F, 0.15F}},  // clockwork
+    Kind{0x40, 0, 0x9D7, 0x1B43},    // blue
+    Kind{0x41, 0x2C, 0x9C1, 0x1B44}, // fire
+    Kind{0x43, 0x2D, 0x9C2, 0x1B45}, // grenade
+    Kind{0x42, 0x2F, 0x9C0, 0x1B46}, // ice
+    Kind{0x44, 0x2E, 0x9C5, 0x1B47}, // clockwork
 };
 
-std::array<bool, kKinds.size()> g_has_picture{};
+bool g_has_pictures = false;
 size_t g_now = 0;
 float g_seconds = 0.0F;
 
-// Kazooie's sprites; see convert_object_sprite in kazooie_models.cpp.
-constexpr size_t kHeader = 0x10;
-constexpr size_t kFrame = 20;
+// Tooie's sprites; see convert_sprite in kazooie_sprite.cpp.
+constexpr uint32_t kFrames = 10;
+constexpr uint32_t kTrueColour = 0x400;
+constexpr size_t kHeader = 0x1C;
+constexpr size_t kFrame = 12;
+constexpr size_t kVertex = 16;
+// Four game frames for each picture, over and over, and as for Kazooie's eggs
+// some turn the other way. Tooie's file has 0, which would keep them still.
+constexpr uint32_t kTumbling = 0x4680;
 
-size_t align8(size_t at) { return (at + 7) & ~size_t{7}; }
 uint32_t half(std::span<const uint8_t> b, size_t at) {
     return uint32_t{b[at]} << 8 | b[at + 1];
 }
-
-// The grey part of a colour stays, so that the shine is still white.
-std::array<float, 3> dyed(std::array<float, 3> from, const std::array<float, 3>& dye) {
-    const auto [low, high] = std::ranges::minmax(from);
-    for (size_t i = 0; i < 3; i++) from[i] = low + (high - low) * dye[i];
-    return from;
+void put_half(std::span<uint8_t> b, size_t at, uint32_t value) {
+    b[at] = static_cast<uint8_t>(value >> 8);
+    b[at + 1] = static_cast<uint8_t>(value);
 }
 
-void dye_colours(std::span<uint8_t> at, uint32_t bits, const std::array<float, 3>& dye) {
-    if (bits == 32) {
-        for (size_t i = 0; i + 4 <= at.size(); i += 4) {
-            const auto to = dyed({static_cast<float>(at[i]), static_cast<float>(at[i + 1]),
-                                  static_cast<float>(at[i + 2])}, dye);
-            for (size_t j = 0; j < 3; j++) at[i + j] = static_cast<uint8_t>(std::lround(to[j]));
-        }
-        return;
+// Tooie's eggs have their middle on their position. Kazooie's loose ones stand on
+// it, so these are moved up. They are already the size of Kazooie's.
+bool make_loose(std::span<uint8_t> sprite) {
+    if (sprite.size() < kHeader + kFrames * kFrame) return false;
+    if (half(sprite, 0) != kFrames || half(sprite, 2) != kTrueColour) return false;
+    const size_t vertices = size_t{half(sprite, 0x14)} << 16 | half(sprite, 0x16);
+    const size_t end = size_t{half(sprite, 0x18)} << 16 | half(sprite, 0x1A);
+    if (vertices >= end || end > sprite.size() || (end - vertices) % kVertex != 0) {
+        return false;
     }
-    for (size_t i = 0; i + 2 <= at.size(); i += 2) {
-        const uint32_t from = half(at, i);
-        const auto to = dyed({static_cast<float>(from >> 11 & 31),
-                              static_cast<float>(from >> 6 & 31),
-                              static_cast<float>(from >> 1 & 31)}, dye);
-        uint32_t colour = from & 1;
-        for (size_t j = 0; j < 3; j++) {
-            colour |= static_cast<uint32_t>(std::lround(to[j])) << (11 - 5 * j);
-        }
-        at[i] = static_cast<uint8_t>(colour >> 8);
-        at[i + 1] = static_cast<uint8_t>(colour);
+    int32_t lowest = 0;
+    for (size_t at = vertices; at < end; at += kVertex) {
+        lowest = std::min<int32_t>(lowest, static_cast<int16_t>(half(sprite, at + 2)));
     }
-}
-
-bool dye_sprite(std::vector<uint8_t>& sprite, const std::array<float, 3>& dye) {
-    if (sprite.size() < kHeader) return false;
-    const uint32_t frames = half(sprite, 0);
-    const uint32_t type = half(sprite, 2);
-    const size_t palette = type == 0x001 ? 32 : type == 0x004 ? 512 : 0;
-    const uint32_t bits = type == 0x400 ? 16 : type == 0x800 ? 32 : 0;
-    if (palette == 0 && bits == 0) return false;
-    const size_t base = kHeader + frames * size_t{4};
-    if (sprite.size() < base) return false;
-    const std::span<uint8_t> all(sprite);
-    for (uint32_t i = 0; i < frames; i++) {
-        const size_t start = base + (size_t{half(sprite, kHeader + i * 4)} << 16 |
-                                     half(sprite, kHeader + i * 4 + 2));
-        if (start + kFrame > sprite.size()) return false;
-        size_t at = start + kFrame;
-        if (palette != 0) {
-            at = align8(at);
-            if (at + palette > sprite.size()) return false;
-            dye_colours(all.subspan(at, palette), 16, dye);
-            continue;
-        }
-        for (uint32_t chunk = half(sprite, start + 8); chunk > 0; chunk--) {
-            if (at + 8 > sprite.size()) return false;
-            const size_t bytes = size_t{half(sprite, at + 4)} * half(sprite, at + 6) * bits / 8;
-            at = align8(at + 8);
-            if (at + bytes > sprite.size()) return false;
-            dye_colours(all.subspan(at, bytes), bits, dye);
-            at += bytes;
-        }
+    for (size_t at = vertices; at < end; at += kVertex) {
+        put_half(sprite, at + 2, half(sprite, at + 2) - static_cast<uint32_t>(lowest));
     }
+    for (size_t i = 0; i < kFrames; i++) {
+        put_half(sprite, kHeader + i * kFrame + 2, half(sprite, 0xA) - 1);
+    }
+    put_half(sprite, 0x10, kTumbling);
     return true;
 }
 
 } // namespace
 
-void add_egg_pictures(std::span<const uint8_t> rom, std::vector<Asset>& assets) {
-    for (size_t i = 1; i < kKinds.size(); i++) {
-        std::vector<uint8_t> sprite = read_asset(rom, kBlueEggSprite);
-        std::string error = "unknown picture format";
-        std::vector<uint8_t> converted;
-        if (dye_sprite(sprite, kKinds[i].colour)) converted = convert_sprite(sprite, error);
-        if (converted.empty()) {
-            std::fprintf(stderr, "[kazooie] no picture of other eggs: %s\n", error.c_str());
+void add_egg_pictures(const TooieAsset& tooie_asset, std::vector<Asset>& assets) {
+    std::vector<Asset> eggs;
+    for (const Kind& kind : kKinds) {
+        std::vector<uint8_t> sprite = tooie_asset(kind.tooie);
+        if (!make_loose(sprite)) {
+            std::fprintf(stderr, "[kazooie] cannot use Tooie's egg sprite 0x%03X\n",
+                         kind.tooie);
             return;
         }
-        assets.push_back({kKinds[i].asset, std::move(converted)});
-        g_has_picture[i] = true;
+        eggs.push_back({kind.asset, std::move(sprite)});
     }
+    std::ranges::move(eggs, std::back_inserter(assets));
+    g_has_pictures = true;
 }
 
 void restart_egg_kinds() {
@@ -129,19 +94,19 @@ void restart_egg_kinds() {
 }
 
 void update_egg_kinds(Game& game) {
+    if (!g_has_pictures) return;
     g_seconds += game.seconds();
     if (g_seconds < kShownFor) return;
     g_seconds = 0.0F;
     for (size_t tried = 0; tried < kKinds.size(); tried++) {
         g_now = (g_now + 1) % kKinds.size();
         if (g_now == 0) return;
-        if (!g_has_picture[g_now]) continue;
         game.call(kLearned, kKinds[g_now].move);
         if (game.result() != 0) return;
     }
 }
 
 uint32_t egg_item() { return kKinds[g_now].item; }
-uint16_t egg_picture() { return kKinds[g_now].asset; }
+uint16_t egg_picture() { return g_has_pictures ? kKinds[g_now].asset : 0; }
 
 } // namespace tooie::kazooie

@@ -124,6 +124,12 @@ bool find_sky(uint8_t* rdram, recomp_context* ctx) {
 
 void choose_room_parts(uint8_t* rdram, recomp_context* ctx) {
     switch (current_kazooie_map(rdram)) {
+    // Spiral Mountain: the ground by the Quarries, whole, or with the hole that Grunty
+    // makes in it. Kazooie shows the hole only at the end of the last of these scenes,
+    // once she has landed. Tooie shows neither unless told to, and the sky's plain
+    // green is seen through the gap.
+    case 0x01: case 0x7D: case 0x7E: case 0x85: case 0x86: case 0x88: case 0x94:
+        return choose(rdram, ctx, {{1, 0}, {2, 1}});
     case 0x0E: return skull(rdram, ctx, 1); // Mumbo's Mountain
     case 0x47: return skull(rdram, ctx, 2); // Bubblegloop Swamp
     case 0x48: return skull(rdram, ctx, 3); // Freezeezy Peak
@@ -195,7 +201,17 @@ void shade_player(uint8_t* rdram, recomp_context* ctx) {
     MEM_W(kFloorFlags, ctx->r29) |= 0x04000000;
 }
 
+// The floor's shade is gone this far above it, and ten times higher in Tooie.
+void shade_height(uint8_t* rdram, recomp_context* ctx) {
+    constexpr float kShadeHeight = 100.0F;
+    if (current_kazooie_map(rdram) != 0) ctx->f6.fl = kShadeHeight;
+}
+
 } // namespace tooie::kazooie
+
+extern "C" void tooie_kz_shade_height(uint8_t* rdram, recomp_context* ctx) {
+    tooie::kazooie::shade_height(rdram, ctx);
+}
 
 extern "C" void tooie_kz_shade_player(uint8_t* rdram, recomp_context* ctx) {
     tooie::kazooie::shade_player(rdram, ctx);

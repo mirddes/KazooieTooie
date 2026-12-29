@@ -31,11 +31,13 @@ static s32 s_nodes_read;
 
 void kz_forget_nodes(void) {
     kz_sand_steam_forget();
+    kz_race_forget();
     s_node_count = 0;
 }
 
 void kz_node(const uint32_t words[5]) {
     kz_sand_steam_place(words);
+    kz_race_place(words);
     if (s_nodes == NULL) s_nodes = kt_low_memory(KZ_NODES * sizeof(Node));
     if (s_nodes == NULL || s_node_count == KZ_NODES) return;
     memcpy(s_nodes[s_node_count++].words, words, sizeof(Node));
@@ -353,7 +355,8 @@ int func_803110F8(s32 text, s32 speed, s32 arg2, s32 arg3,
 
 bool func_8030ED70(enum sfx_e id) { return kt_sound_goes_on(id); }
 bool musicSlot_func_802501A0(u8 slot, s32 marker, s32 *channel) {
-    return kt_music_marker(marker);
+    const bool passed = kt_music_marker(marker); // which forgets it
+    return passed && !kz_beat_of_last_scene(marker);
 }
 void musicSlot_func_80250170(u8 slot, s32 marker, s32 arg2) {} // asking forgets it
 
@@ -429,6 +432,7 @@ void kz_cutscene_new_map(void) {
     if (D_803810A0 != NULL) vector_free(D_803810A0);
     func_802F9CD8();
     s_camera = 0;
+    kz_conductor_new_map();
     memset(D_8037D840, 0, sizeof(D_8037D840));
     memset(s_shaken, 0, sizeof(s_shaken));
     s_tint.left = 0.0f;
@@ -439,6 +443,8 @@ void kz_cutscene_step(void) {
     update_shakes(s_shaken);
     step_tint();
     func_802FA0F8(); // sounds that go on
+    kz_conductor_step();
+    kz_trace_scene();
     // Eyes that the map's flags open and close. It clears those flags, so it is
     // only for the cutscenes' maps, as in gsworld.c.
     if (level_get() == LEVEL_D_CUTSCENE) func_802C79C4();

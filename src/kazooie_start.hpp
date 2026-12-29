@@ -13,6 +13,10 @@ void allow_starts();
 // Kept with the file. Files from before there was a choice are Tooie's.
 StartKind start_kind();
 
+// Whether Tooie's opening has played in this file, or the file began after it.
+// That is where Bottles dies.
+bool tooie_has_opened();
+
 } // namespace tooie::kazooie
 
 #endif

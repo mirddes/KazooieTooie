@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 
 #include "../kazooie_actors.hpp"
@@ -12,6 +13,7 @@
 #include "door_scene.hpp"
 #include "lair_game.hpp"
 #include "object_tools.hpp"
+#include "tooie_kazooie_lair.h"
 
 // Treasure Trove Cove's sandcastle is full of water until Leaky, the bucket beside
 // it, has been given two eggs. From src/TTC/ch/leaky.c and src/TTC/ma/castle.c in
@@ -39,6 +41,13 @@ constexpr float kCastleLeavesAt = 2.0F;
 constexpr uint32_t kCastleView = 1;
 constexpr uint32_t kCastleEntrance = 1;
 constexpr uint32_t kBesideLeaky = 1;
+constexpr uint32_t kOutsideCastle = 3;
+
+// The way out of the flooded castle. Its door is a sphere low in the doorway, which
+// a player who swims against the boards above it never reaches. So with the water
+// up the whole doorway counts, at any height. The way in puts the player at z 1110.
+constexpr float kDoorwayFrom = 1200.0F; // z
+constexpr float kDoorwayHalf = 300.0F;  // x, to both sides
 
 struct State {
     uint32_t map = 0;
@@ -46,6 +55,7 @@ struct State {
     bool scene = false;
     bool held = false;
     bool left = false;
+    bool reported = false;
 } g_state;
 bool g_drain = false; // Leaky has finished talking
 
@@ -206,7 +216,12 @@ void update_cove_water(uint8_t* rdram, recomp_context* ctx, gpr position,
 
     const auto lower = [&](uint32_t mesh, int32_t by) {
         const gpr water = map_water(game, rdram, mesh);
-        if (water != 0) MEM_H(kWaterHeight, water) = static_cast<int16_t>(by);
+        if (water == 0) return; // the room isn't ready
+        set_water_height(rdram, water, by);
+        if (g_state.reported) return;
+        g_state.reported = true;
+        std::fprintf(stderr, "[cove] map 0x%X: water 0x%X goes down, scene %d\n", map, mesh,
+                     g_state.scene ? 1 : 0);
     };
     if (map == kCove) {
         if (g_state.scene) {
@@ -220,12 +235,21 @@ void update_cove_water(uint8_t* rdram, recomp_context* ctx, gpr position,
         lower(save().flag(kDrained) ? kHighWater : kLowWater, kCastleGone);
     }
 
-    if (!g_state.scene || !player_in_room(rdram)) return;
+    if (!player_in_room(rdram)) return;
+    if (map == kCastle && !g_state.scene && !save().flag(kDrained) && !g_state.left) {
+        const Vector player = player_position(game, rdram);
+        if (player.z > kDoorwayFrom && std::abs(player.x) < kDoorwayHalf) {
+            g_state.left = true;
+            go_to_map(game, kCove, kOutsideCastle);
+        }
+    }
+    if (!g_state.scene) return;
     if (!g_state.held) {
         g_state.held = true;
         hold_player(game);
     }
     const bool cove = map == kCove;
+    if (!cove) show_player(game, rdram, false); // only there to load the room
     if (!cove || g_state.seconds >= kPoolViewAt) {
         std::array<float, 3> at{};
         std::array<float, 3> turn{};
@@ -246,4 +270,15 @@ void update_cove_water(uint8_t* rdram, recomp_context* ctx, gpr position,
     }
 }
 
+bool cove_air_rests(uint8_t* rdram) {
+    const uint32_t map = current_kazooie_map(rdram);
+    return (map == kCove || map == kCastle) && save().flag(kDraining);
+}
+
 } // namespace tooie::kazooie
+
+// baairbar_entrypoint_0 (player, 1 to use up air or 2 to get it back). Kazooie leaves
+// the air alone in this scene as well (src/core2/code_BEF20.c).
+extern "C" int tooie_kz_air_rests(uint8_t* rdram, recomp_context*) {
+    return tooie::kazooie::cove_air_rests(rdram) ? 1 : 0;
+}

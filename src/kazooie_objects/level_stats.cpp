@@ -2,6 +2,8 @@
 
 #include <bit>
 
+#include "extra_lives.hpp"
+
 namespace tooie::kazooie {
 namespace {
 
@@ -28,6 +30,7 @@ LevelStats& LevelStats::operator+=(const LevelStats& other) {
     tokens += other.tokens;
     notes += other.notes;
     jinjos += other.jinjos;
+    lives += other.lives;
     seconds += other.seconds;
     return *this;
 }
@@ -48,6 +51,11 @@ LevelStats level_stats(const Save& save, const CollectablePlaces& places,
                              kHoneycombFlags, kHoneycombs, level);
     stats.tokens =
         count(save, places, Collectable::Token, kTokenFlags, kTokens, level);
+    for (uint32_t number = 0; number < kLifeNumbers; number++) {
+        if (life_places().level(number) != level) continue;
+        stats.lives.total++;
+        stats.lives.found += save.life_found(number);
+    }
     if (const int found = world_of_level(level); found >= 0) {
         const auto world = static_cast<uint32_t>(found);
         stats.notes = {save.note_score(world), kNotesPerWorld};
@@ -72,7 +80,8 @@ LevelStats total_stats(const Save& save, const CollectablePlaces& places) {
 bool level_visited(const LevelStats& stats) {
     return stats.seconds != 0 || stats.jiggies.found != 0 ||
            stats.honeycombs.found != 0 || stats.tokens.found != 0 ||
-           stats.notes.found != 0 || stats.jinjos.found != 0;
+           stats.notes.found != 0 || stats.jinjos.found != 0 ||
+           stats.lives.found != 0;
 }
 
 } // namespace tooie::kazooie

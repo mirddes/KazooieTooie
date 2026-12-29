@@ -6,9 +6,11 @@
 #include <string_view>
 
 #include "kazooie_import.hpp"
+#include "kazooie_models.hpp"
 #include "kazooie_notes.hpp"
 #include "kazooie_objects/collectable_places.hpp"
 #include "kazooie_objects/collectables.hpp"
+#include "kazooie_objects/extra_lives.hpp"
 #include "kazooie_objects/game_call.hpp"
 #include "kazooie_objects/level_stats.hpp"
 #include "kazooie_objects/pickup_counters.hpp"
@@ -48,14 +50,23 @@ constexpr Row kTokenRow{0x1D, 0x51}; // in the place of Cheato's pages
 constexpr Row kNoteRow{0x1F, 0x02};
 constexpr Row kJinjoRow{0x20, 0x16};
 constexpr Row kTimeRow{0x22, 0x1B};
+constexpr Row kLivesRow{0x1E, 0x34};     // found; see set_lives_icon
+constexpr Row kLivesHeldRow{0x21, 0x34}; // left to use
 constexpr uint32_t kOutOf = 6; // styles: found / total, and a time
 constexpr uint32_t kTime = 4;
+constexpr uint32_t kPlain = 0;
 
 // Icon 0x51 is a second glowbo that nothing shows. It becomes the Mumbo token.
 constexpr uint32_t kIconTable = 0x8B0; // in the overlay scinfobar
 constexpr uint32_t kIconSize = 12;
 constexpr int16_t kSpareIconPicture = 0x0C06;
 constexpr int8_t kTokenLower = 8; // its middle is not where Tooie's icons have it
+// Icon 0x34 is a second 0xF, and nothing shows it either. It becomes a caterpillar.
+constexpr uint32_t kCaterpillarIcon = 0x34;
+constexpr int16_t kSpareCaterpillarPicture = 0x0BAE;
+constexpr uint16_t kCaterpillarPortrait = 0x809; // Kazooie's, from its text box
+constexpr uint16_t kLifePortrait = 0x80E;        // the same, of the extra life
+uint32_t g_icons_at = 0; // the overlay, once it has been loaded
 
 // Tooie's menu object: the page shown, and which way it is going.
 constexpr uint32_t kPage = 0x1;
@@ -153,11 +164,35 @@ bool move_page(Game& game, uint32_t page, int32_t direction) {
     moving |= move_tally(game, kTokenRow, stats.tokens, direction);
     moving |= move_tally(game, kNoteRow, stats.notes, direction);
     moving |= move_tally(game, kJinjoRow, stats.jinjos, direction);
+    moving |= move_tally(game, kLivesRow, stats.lives, direction);
+    moving |= move_row(game, kLivesHeldRow, save().lives_held(), kPlain, direction);
     moving |= move_row(game, kTimeRow, stats.seconds, kTime, direction);
     return moving;
 }
 
 } // namespace
+
+void show_caterpillar_icon(uint8_t* rdram, uint32_t code_base) {
+    const gpr icon =
+        static_cast<int32_t>(code_base + kIconTable + kCaterpillarIcon * kIconSize);
+    const uint16_t picture = tooie_asset(kCaterpillarPortrait);
+    if (MEM_H(0, icon) != kSpareCaterpillarPicture || picture == 0) return;
+    MEM_H(0, icon) = static_cast<int16_t>(picture);
+    g_icons_at = code_base;
+}
+
+// The game looks the picture up each time it draws, so the caterpillar's icon can be
+// the extra life's while that is on the screen.
+void set_lives_icon(uint8_t* rdram, bool lives) {
+    if (g_icons_at == 0) return;
+    const gpr icon =
+        static_cast<int32_t>(g_icons_at + kIconTable + kCaterpillarIcon * kIconSize);
+    const uint16_t caterpillar = tooie_asset(kCaterpillarPortrait);
+    const uint16_t life = tooie_asset(kLifePortrait);
+    const auto now = static_cast<uint16_t>(MEM_HU(0, icon));
+    if (life == 0 || (now != caterpillar && now != life)) return; // not loaded any more
+    MEM_H(0, icon) = static_cast<int16_t>(lives ? life : caterpillar);
+}
 
 void show_token_icon(uint8_t* rdram, uint32_t code_base) {
     const gpr icon =
@@ -228,6 +263,7 @@ extern "C" int tooie_kz_pause_page(uint8_t* rdram, recomp_context* ctx) {
         g_last_page = page;
     }
     if (!is_ours(page)) return 0;
+    keep_lives_picture(rdram, 0.5F); // it is set back once the game goes on
     bool moving = false;
     {
         Game game(rdram, ctx);
@@ -261,6 +297,7 @@ extern "C" void tooie_kz_pause_count(uint8_t* rdram, recomp_context* ctx, int ki
 // Where Tooie counts the time spent in its own world, once a frame.
 extern "C" void tooie_kz_play_time(uint8_t* rdram, recomp_context* ctx) {
     if (!save().enabled()) return;
+    update_lives(rdram, ctx);
     const uint32_t level = current_level(rdram);
     if (level == 0) {
         return_counters(rdram);

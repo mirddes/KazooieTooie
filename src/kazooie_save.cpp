@@ -10,6 +10,10 @@
 #include <system_error>
 #include <vector>
 
+#include "kazooie_objects/extra_lives.hpp"
+#include "kazooie_randomizer/randomizer.hpp"
+#include "kazooie_start.hpp"
+
 namespace tooie::kazooie {
 namespace {
 
@@ -24,6 +28,12 @@ constexpr size_t kChecksumAt = 0x1B8;
 constexpr size_t kTailAt = 0x13C;
 constexpr uint8_t kTailMark = 0x4B;
 constexpr uint8_t kTailVersion = 1;
+// In the byte of supplies_given: written by a build that has the lair's silos of kSiloFlags.
+constexpr uint8_t kKnowsSilos = 0x80;
+constexpr uint32_t kFirstSiloFlag = kProgressFlags + 0x126;
+// In the last byte of the tokens, which no token has: the same for kLaterSiloFlags.
+constexpr uint8_t kKnowsLaterSilos = 0x80;
+constexpr uint8_t kKnowsAllSilos = 0x40; // and the same for kFurnaceFunSiloFlag
 
 // The notes file: mark, version, one entry for each slot, checksum.
 constexpr uint32_t kNotesMark = 0x4B5A4E54; // "KZNT"
@@ -173,7 +183,7 @@ Tail read_tail(std::span<const uint8_t, kSaveBlockSize> block) {
     progress.supplies_given = in.u8();
     progress.start = in.u8();
     progress.used_moves = in.u16();
-    progress.reserved = in.u8();
+    progress.hill_talks = in.u8();
     return tail;
 }
 
@@ -210,7 +220,8 @@ void Save::on_save(std::span<uint8_t, kSaveBlockSize> block) {
         return;
     }
     if (layout.slot < 0) {
-        in_memory_copy_ = progress_;
+        in_memory_copy_ = {progress_, volatile_flags_, level_flags_,
+                           level_,    file_id_,        slot_};
         return;
     }
     // Nothing of Kazooie's to keep: leave Tooie's save exactly as it wrote it.
@@ -227,26 +238,37 @@ void Save::on_save(std::span<uint8_t, kSaveBlockSize> block) {
     out.bytes(progress_.flags);
     out.bytes(progress_.jiggies);
     out.bytes(progress_.honeycombs);
-    out.bytes(progress_.tokens);
+    std::array<uint8_t, 16> tokens = progress_.tokens;
+    tokens.back() |= kKnowsLaterSilos | kKnowsAllSilos;
+    out.bytes(tokens);
     const uint64_t scores = pack_scores(progress_.best_notes);
     out.u32(static_cast<uint32_t>(scores >> 32));
     out.u32(static_cast<uint32_t>(scores));
     for (uint16_t seconds : progress_.level_seconds) out.u16(seconds);
     out.bytes(progress_.jinjos);
     out.u8(progress_.supplied_jiggies);
-    out.u8(progress_.supplies_given);
+    out.u8(progress_.supplies_given | kKnowsSilos);
     out.u8(progress_.start);
     out.u16(progress_.used_moves);
-    out.u8(progress_.reserved);
+    out.u8(progress_.hill_talks);
 
     write_notes(static_cast<uint32_t>(slot_));
+    store_lives(save_path_(), static_cast<uint32_t>(slot_), file_id_, progress_);
+    if (randomizer::shuffled().on()) {
+        randomizer::shuffled().store(save_path_(), static_cast<uint32_t>(slot_), file_id_);
+    }
 }
 
 void Save::on_load(std::span<const uint8_t, kSaveBlockSize> block) {
     if (!enabled()) return;
     const BlockLayout layout = walk(block);
     if (layout.valid && layout.slot < 0) {
-        progress_ = in_memory_copy_;
+        progress_ = in_memory_copy_.progress;
+        volatile_flags_ = in_memory_copy_.volatile_flags;
+        level_flags_ = in_memory_copy_.level_flags;
+        level_ = in_memory_copy_.level;
+        file_id_ = in_memory_copy_.file_id;
+        slot_ = in_memory_copy_.slot;
         return;
     }
     on_new_game();
@@ -257,7 +279,46 @@ void Save::on_load(std::span<const uint8_t, kSaveBlockSize> block) {
     if (tail.file_id == 0) return;
     file_id_ = tail.file_id;
     progress_ = tail.progress;
+    // Before Tooie's opening the lair has no silos, so none are found for the player.
+    const bool silos_there = tooie_has_opened();
+    // The user asked for the last four silos to be found already in the file that was
+    // being played when they came. It had found the first, which no other file had.
+    const bool knew_silos = (progress_.supplies_given & kKnowsSilos) != 0;
+    progress_.supplies_given &= static_cast<uint8_t>(~kKnowsSilos);
+    if (silos_there && !knew_silos && flag(kFirstSiloFlag)) {
+        set_flag_bits(kSiloFlags, (1U << kSiloFlagCount) - 1, kSiloFlagCount);
+        std::fprintf(stderr, "[kazooie] the lair's four new silos are open in this file\n");
+    }
+    // Then the same for the four after them, in a file that had found any.
+    const bool knew_later_silos = (progress_.tokens.back() & kKnowsLaterSilos) != 0;
+    progress_.tokens.back() &= static_cast<uint8_t>(~kKnowsLaterSilos);
+    if (silos_there && !knew_later_silos &&
+        (flag_bits(kFirstSiloFlag - 2, 3) != 0 ||
+         flag_bits(kSiloFlags, kSiloFlagCount) != 0)) {
+        set_flag_bits(kLaterSiloFlags, (1U << kLaterSiloFlagCount) - 1,
+                      kLaterSiloFlagCount);
+        std::fprintf(stderr, "[kazooie] the silos at four more of the lair's levels are "
+                             "open in this file\n");
+    }
+    // And for the last, with Click Clock Wood's, which such a file may not have found.
+    const bool knew_all_silos = (progress_.tokens.back() & kKnowsAllSilos) != 0;
+    progress_.tokens.back() &= static_cast<uint8_t>(~kKnowsAllSilos);
+    if (silos_there && !knew_all_silos &&
+        (flag_bits(kFirstSiloFlag - 2, 3) != 0 ||
+         flag_bits(kSiloFlags, kSiloFlagCount) != 0 ||
+         flag_bits(kLaterSiloFlags, kLaterSiloFlagCount) != 0)) {
+        set_flag(kFurnaceFunSiloFlag, true);
+        set_flag(kClockWoodSiloFlag, true);
+        std::fprintf(stderr, "[kazooie] the silos at Furnace Fun and Click Clock Wood are "
+                             "open in this file\n");
+    }
     read_notes(static_cast<uint32_t>(slot_));
+    load_lives(save_path_(), static_cast<uint32_t>(slot_), file_id_, progress_);
+    if (start_kind() == StartKind::Randomizer &&
+        !randomizer::shuffled().load(save_path_(), static_cast<uint32_t>(slot_),
+                                       file_id_)) {
+        std::fprintf(stderr, "[random] no record of what is where for this save\n");
+    }
 }
 
 void Save::on_enter_level(uint32_t kazooie_level) {
@@ -300,8 +361,10 @@ void Save::write_notes(uint32_t slot) const {
     const std::span<uint8_t> all(data);
     Writer(all.last(4)).u32(checksum(all.first(all.size() - 4)));
 
-    // Written beside the old file, then swapped in, so a crash cannot leave
-    // half a file.
+    replace_file(path, all);
+}
+
+void replace_file(const std::filesystem::path& path, std::span<const uint8_t> data) {
     std::filesystem::path temporary = path;
     temporary += ".temp";
     std::error_code error;
@@ -316,8 +379,8 @@ void Save::write_notes(uint32_t slot) const {
     }
     if (!error) std::filesystem::rename(temporary, path, error);
     if (error) {
-        std::fprintf(stderr, "[kazooie] could not write the note record: %s\n",
-                     error.message().c_str());
+        std::fprintf(stderr, "[kazooie] could not write %s: %s\n",
+                     path.filename().string().c_str(), error.message().c_str());
     }
 }
 
@@ -332,6 +395,22 @@ Save::Bit Save::locate(uint32_t flag) {
     if (flag < kHoneycombFlags) return in(progress_.jiggies, flag - kJiggyFlags - 1);
     if (flag < kJinjoFlags) return in(progress_.honeycombs, flag - kHoneycombFlags - 1);
     if (flag < kTokenFlags) return in(progress_.jinjos, flag - kJinjoFlags);
+    if (flag >= kHillFlags && flag < kHillFlags + kHillFlagCount) {
+        constexpr uint32_t kFirstFree = 90; // two lists of 45 Jinjos
+        const uint32_t index = flag - kHillFlags;
+        if (index >= 8) return in(progress_.jinjos, kFirstFree + index - 8);
+        return {&progress_.hill_talks, static_cast<uint8_t>(1U << index)};
+    }
+    if (flag == kJigsawRulesFlag) return {&progress_.supplies_given, 4};
+    if (flag >= kSiloFlags && flag < kSiloFlags + kSiloFlagCount) {
+        return {&progress_.supplies_given, static_cast<uint8_t>(8U << (flag - kSiloFlags))};
+    }
+    if (flag >= kLessonFlags && flag < kLessonFlags + kLessonFlagCount) {
+        const int place = randomizer::shuffled().find(randomizer::Place::kLesson,
+                                                        flag - kLessonFlags);
+        if (place < 0) return {};
+        return in(progress_.emptied, static_cast<uint32_t>(place));
+    }
     if (flag < kNoteFlags) return in(progress_.tokens, flag - kTokenFlags - 1);
     if (flag < kVolatileFlags) {
         if (flag - kNoteFlags >= kNoteCount) return {};
@@ -384,9 +463,44 @@ bool Save::collect(uint32_t flag_number) {
     return true;
 }
 
+bool Save::collect_jiggy(uint32_t id) {
+    if (!collect(kJiggyFlags + id)) return false;
+    randomizer::shuffled().empty(randomizer::Place::kKazooieJiggy, id);
+    return true;
+}
+
+bool Save::collect_honeycomb(uint32_t id) {
+    if (!collect(kHoneycombFlags + id)) return false;
+    randomizer::shuffled().empty(randomizer::Place::kKazooieHoneycomb, id);
+    return true;
+}
+
 bool Save::collect_token(uint32_t id) {
     if (!collect(kTokenFlags + id)) return false;
-    if (progress_.tokens_held < 0xFF) progress_.tokens_held++;
+    if (randomizer::shuffled().on()) {
+        randomizer::shuffled().empty(randomizer::Place::kKazooieToken, id);
+    } else {
+        add_token();
+    }
+    return true;
+}
+
+void Save::add_token() {
+    if (enabled() && progress_.tokens_held < 0xFF) progress_.tokens_held++;
+}
+
+bool Save::collect_life(uint32_t number) {
+    if (!enabled() || number >= progress_.lives_found.size() * 8 || life_found(number)) {
+        return false;
+    }
+    progress_.lives_found[number / 8] |= static_cast<uint8_t>(1U << number % 8);
+    if (progress_.lives_held < 0xFF) progress_.lives_held++;
+    return true;
+}
+
+bool Save::spend_life() {
+    if (!enabled() || progress_.lives_held == 0) return false;
+    progress_.lives_held--;
     return true;
 }
 
@@ -394,6 +508,12 @@ bool Save::collect_jinjo(uint32_t world, uint32_t colour) {
     if (world >= kWorldCount || colour >= kJinjosPerWorld) return false;
     const uint32_t index = world * kJinjosPerWorld + colour;
     if (!collect(kJinjoFlags + index)) return false;
+    if (randomizer::shuffled().on()) {
+        // Nothing is left where it stood: the world's own Jiggy comes with the fifth
+        // of its Jinjos, wherever that is.
+        randomizer::shuffled().empty(randomizer::Place::kKazooieJinjo, index);
+        return true;
+    }
     if (jinjos_in_world(world) == (1U << kJinjosPerWorld) - 1) {
         set_flag(kLastJinjoFlags + index, true);
     }
@@ -426,8 +546,19 @@ void Save::supply_tokens(uint32_t count) {
     progress_.supplies_given |= kTokenSupply;
 }
 
-uint32_t Save::jiggies() const { return count_bits(progress_.jiggies); }
-uint32_t Save::honeycombs() const { return count_bits(progress_.honeycombs); }
+uint32_t Save::jiggies() const {
+    if (!randomizer::shuffled().on()) return count_bits(progress_.jiggies);
+    uint32_t count = randomizer::shuffled().found(randomizer::kKazooieJiggy);
+    for (uint32_t world = 0; world < kWorldCount; world++) {
+        count += flag(kJiggyFlags + randomizer::world_jiggy(world));
+    }
+    return count;
+}
+
+uint32_t Save::honeycombs() const {
+    if (!randomizer::shuffled().on()) return count_bits(progress_.honeycombs);
+    return randomizer::shuffled().found(randomizer::kKazooieHoneycomb);
+}
 
 uint32_t Save::notes_in_world(uint32_t world) const {
     uint32_t count = 0;

@@ -25,7 +25,11 @@ std::vector<uint8_t> red_health_sprite(std::span<const uint8_t> tooie_honeycomb,
 // Outside the ring's own scene: whatever has been found counts.
 void count_honeycombs();
 // The ring of honeycombs is full: one more, and all of it.
-void gain_health(Game& game);
+void gain_health(Game& game, uint8_t* rdram);
+// Shows the row of honeycombs.
+void show_health(Game& game);
+// After gain_health: the row on the screen gets longer by the new honeycomb.
+void grow_health_row(Game& game, uint8_t* rdram, float seconds);
 // For Banjo and Kazooie together: the most there can be now, and all of it.
 int most_health(uint8_t* rdram);
 void fill_health(uint8_t* rdram);

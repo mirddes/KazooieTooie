@@ -92,7 +92,8 @@ bool form_ready(Form form) {
                                  moves.hurt, moves.die}) {
         if (form_asset(asset) == 0) return false;
     }
-    return form != Form::Crocodile || form_asset(kBiteAnimation) != 0;
+    return form != Form::Crocodile ||
+           (form_asset(kBiteAnimation) != 0 && form_asset(kCoughAnimation) != 0);
 }
 
 uint32_t player_form(uint8_t* rdram, uint32_t player) {
@@ -122,13 +123,33 @@ bool transform_player(Game& game, uint8_t* rdram, uint32_t player, Form form) {
     return true;
 }
 
-bool crocodile_is_biting(uint8_t* rdram, uint32_t player) {
+static bool crocodile_does(uint8_t* rdram, uint32_t player, Move move) {
     const gpr record = player_record(rdram, player);
     if (record == 0) return false;
     const gpr states = MEM_W(kStateRecord, record);
+    if (states == 0) return false;
     const uint32_t index = form_index(tooie_form(Form::Crocodile));
-    return static_cast<uint32_t>(MEM_W(kCurrentState, states)) ==
-           form_state(index, Move::Bite);
+    return static_cast<uint32_t>(MEM_W(kCurrentState, states)) == form_state(index, move);
+}
+
+bool crocodile_is_biting(uint8_t* rdram, uint32_t player) {
+    return crocodile_does(rdram, player, Move::Bite) ||
+           crocodile_does(rdram, player, Move::Chew);
+}
+
+bool crocodile_is_chewing(uint8_t* rdram, uint32_t player) {
+    return crocodile_does(rdram, player, Move::Chew);
+}
+
+void crocodile_eats(Game& game, uint8_t* rdram, uint32_t player, bool wrong) {
+    constexpr uint32_t kSetState = 0x8009E5C8; // (player's record, state)
+    if (wrong) {
+        if (crocodile_is_chewing(rdram, player)) chews_on_wrong_thing();
+        return;
+    }
+    if (!crocodile_is_biting(rdram, player)) return;
+    const uint32_t index = form_index(tooie_form(Form::Crocodile));
+    game.call(kSetState, player_record(rdram, player), form_state(index, Move::Chew));
 }
 
 } // namespace tooie::kazooie
@@ -143,6 +164,8 @@ extern "C" int tooie_kz_form_state(uint8_t*, recomp_context* ctx, int query) {
         ctx->r2 = guest(info->functions[query].address());
     } else if (query == 4) {
         ctx->r2 = (info->flags & static_cast<uint32_t>(ctx->r6)) != 0;
+    } else if (state >= kBanjoSledState) {
+        ctx->r2 = 0;
     } else {
         ctx->r2 = kFirstGroup + (state - kFirstState) / kStatesPerForm;
     }
@@ -156,6 +179,12 @@ extern "C" int tooie_kz_form_data(uint8_t* rdram, recomp_context* ctx,
     const FormMoves& moves = form_moves(index);
     const gpr first = ctx->r5, second = ctx->r6, third = ctx->r7;
     const auto state = [&](Move move) { ctx->r2 = form_state(index, move); };
+    // On the sled it stays on the sled, whatever happens there.
+    const gpr states = MEM_W(kStateRecord, ctx->r4);
+    const bool sled = states != 0 &&
+        is_sled_state(static_cast<uint32_t>(MEM_W(kCurrentState, states)));
+    const uint16_t idle = sled ? kSledAnimation : moves.idle;
+    const float idle_seconds = sled ? kSledSeconds : moves.idle_seconds;
     const auto pose = [&](uint32_t animation, float seconds) {
         put(rdram, first, static_cast<int32_t>(form_asset(animation)));
         put(rdram, second, seconds);
@@ -169,29 +198,29 @@ extern "C" int tooie_kz_form_data(uint8_t* rdram, recomp_context* ctx,
     case 0: case 2: case 3: case 4: case 5: case 7:
     case 9: case 10: case 11: // scenes, then rests
     case 12: case 13:
-        pose(moves.idle, moves.idle_seconds);
+        pose(idle, idle_seconds);
         return 1;
     case 1: // walking in a scene
         pose(moves.walk, moves.walk_slowest);
         return 1;
     case 6: // one more scene, with where to start and stop
-        pose(moves.idle, moves.idle_seconds);
+        pose(idle, idle_seconds);
         put(rdram, third, 0.0F);
         put(rdram, MEM_W(0x10, ctx->r29), 1.0F);
         return 1;
     case 8:
-        put(rdram, first, static_cast<int32_t>(form_asset(moves.idle)));
+        put(rdram, first, static_cast<int32_t>(form_asset(idle)));
         put(rdram, second, 0.0F);
         put(rdram, third, 1.0F);
         return 1;
     case 20: state(Move::Die); return 1;
-    case 21: case 22: case 23: state(Move::Drone); return 1;
-    case 24: state(Move::Fall); return 1;
-    case 25: state(Move::Jump); return 1;
+    case 21: case 22: case 23: state(sled ? Move::SledDrone : Move::Drone); return 1;
+    case 24: state(sled ? Move::SledFall : Move::Fall); return 1;
+    case 25: state(sled ? Move::SledJump : Move::Jump); return 1;
     case 26: state(Move::Hurt); return 1;
     case 27: state(Move::Bounce); return 1;
-    case 29: case 31: case 32: state(Move::Rest); return 1;
-    case 34: case 35: state(Move::Idle); return 1;
+    case 29: case 31: case 32: state(sled ? Move::SledRest : Move::Rest); return 1;
+    case 34: case 35: state(sled ? Move::Sled : Move::Idle); return 1;
     default: return 0;
     }
 }

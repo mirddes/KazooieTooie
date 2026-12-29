@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "kazooie_objects/game_call.hpp"
@@ -43,6 +44,9 @@ struct Conversation {
     // Three floats in the game's memory for the player to turn to, such as
     // speaker + actor::kPosition. 0 to leave the player as they are.
     gpr look_at = 0;
+    // What Kazooie's Bottles says is said by his ghost in Tooie, with the ghost's
+    // picture and voice.
+    bool ghost_of_bottles = false;
 
     // When the last box has closed. `answer` is 1 for yes, 0 for no, and -1 if
     // nothing was asked or it was skipped.
@@ -58,6 +62,20 @@ struct Conversation {
 // Shows a conversation. False if it was refused because another one is on
 // screen, or if there is no such text. Same rules as gcdialog_showDialog.
 bool start_conversation(Game& game, uint8_t* rdram, const Conversation& talk);
+
+// Whether Bottles is dead where the player is now: his face and his body follow this.
+bool bottles_is_dead(uint8_t* rdram, recomp_context* ctx);
+
+// A text that Kazooie doesn't have, said by one of Tooie's characters in capital
+// letters, a box for each of `boxes`. Its number is from kOwnTexts up. It may be
+// given new words, but not while it is on screen.
+constexpr uint32_t kOwnTexts = 0x1200;
+void set_own_text(uint32_t text, uint8_t tooie_portrait,
+                  const std::vector<std::string>& boxes);
+
+// The number of a Kazooie portrait (the decompilation's ZOOMBOX_SPRITE_*) for a Tooie
+// menu, which keeps only a byte of it. 0 if it has no picture, or if none are left.
+uint8_t menu_portrait(uint32_t kazooie_portrait);
 
 // Whether any conversation is on screen, Kazooie's or Tooie's.
 bool talking(Game& game);
